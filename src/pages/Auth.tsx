@@ -1,0 +1,129 @@
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/contexts/AuthContext";
+import { Heart } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+type AppRole = "client" | "professional";
+
+const Auth = () => {
+  const [searchParams] = useSearchParams();
+  const initialMode = searchParams.get("mode") === "signup" ? "signup" : "login";
+  const initialRole = (searchParams.get("role") as AppRole) || "client";
+
+  const [mode, setMode] = useState<"login" | "signup">(initialMode);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState<AppRole>(initialRole);
+  const [submitting, setSubmitting] = useState(false);
+
+  const { signUp, signIn, user, role: currentRole } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (user && currentRole) {
+      if (currentRole === "admin") navigate("/admin");
+      else if (currentRole === "professional") navigate("/professional");
+      else navigate("/dashboard");
+    }
+  }, [user, currentRole, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    if (mode === "signup") {
+      const { error } = await signUp(email, password, fullName, role);
+      if (error) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Check your email", description: "We've sent you a verification link. Please verify your email to continue." });
+      }
+    } else {
+      const { error } = await signIn(email, password);
+      if (error) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+      }
+    }
+    setSubmitting(false);
+  };
+
+  return (
+    <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4 py-12">
+      <Card className="w-full max-w-md shadow-elevated">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+            <Heart className="h-6 w-6 text-primary" />
+          </div>
+          <CardTitle className="text-2xl font-serif">
+            {mode === "login" ? "Welcome Back" : "Create Account"}
+          </CardTitle>
+          <CardDescription>
+            {mode === "login" ? "Sign in to your account" : "Join HealthConnect today"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <>
+                <div>
+                  <Label htmlFor="fullName">Full Name</Label>
+                  <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Dr. Jane Smith" />
+                </div>
+                <div>
+                  <Label>I am a</Label>
+                  <div className="mt-1 grid grid-cols-2 gap-2">
+                    {(["client", "professional"] as AppRole[]).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setRole(r)}
+                        className={`rounded-lg border p-3 text-sm font-medium transition-all ${
+                          role === r
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-card text-muted-foreground hover:border-primary/50"
+                        }`}
+                      >
+                        {r === "client" ? "Client" : "Health Professional"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+            <div>
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
+            </div>
+            <div>
+              <Label htmlFor="password">Password</Label>
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" minLength={6} />
+            </div>
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+            </Button>
+          </form>
+          <div className="mt-4 text-center text-sm text-muted-foreground">
+            {mode === "login" ? (
+              <>Don't have an account?{" "}
+                <button onClick={() => setMode("signup")} className="font-medium text-primary hover:underline">Sign up</button>
+              </>
+            ) : (
+              <>Already have an account?{" "}
+                <button onClick={() => setMode("login")} className="font-medium text-primary hover:underline">Sign in</button>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default Auth;

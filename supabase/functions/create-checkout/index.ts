@@ -1,0 +1,107 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabaseClient = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+  );
+
+  try {
+    const authHeader = req.headers.get("Authorization")!;
+    const token = authHeader.replace("Bearer ", "");
+    const { data } = await supabaseClient.auth.getUser(token);
+    const user = data.user;
+    if (!user?.email) throw new Error("User not authenticated");
+
+    const { serviceId, price } = await req.json();
+    if (!serviceId || !price) throw new Error("Missing serviceId or price");
+
+    const totalAmount = parseFloat(price);
+    const platformFee = totalAmount * 0.10;
+    const totalWithFee = totalAmount + platformFee;
+
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+      apiVersion: "2025-08-27.basil",
+    });
+
+    // Find or skip customer
+    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    let customerId;
+    if (customers.data.length > 0) {
+      customerId = customers.data[0].id;
+    }
+
+    const origin = req.headers.get("origin") || "http://localhost:3000";
+
+    const session = await stripe.checkout.sessions.create({
+      customer: customerId,
+      customer_email: customerId ? undefined : user.email,
+      line_items: [
+        {
+          price_data: {
+            currency: "usd",
+            product_data: {
+              name: "Health Service Booking",
+              description: `Service ID: ${serviceId}`,
+            },
+            unit_amount: Math.round(totalWithFee * 100),
+          },
+          quantity: 1,
+        },
+      ],
+      mode: "payment",
+      success_url: `${origin}/payment-success`,
+      cancel_url: `${origin}/services/${serviceId}`,
+      metadata: {
+        service_id: serviceId,
+        user_id: user.id,
+        platform_fee: platformFee.toFixed(2),
+        base_price: totalAmount.toFixed(2),
+      },
+    });
+
+    // Create booking record
+    // First get the service to find professional_id
+    const { data: svc } = await createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    ).from("services").select("professional_id").eq("id", serviceId).single();
+
+    if (svc) {
+      await createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      ).from("bookings").insert({
+        client_id: user.id,
+        service_id: serviceId,
+        professional_id: svc.professional_id,
+        total_amount: totalWithFee,
+        platform_fee: platformFee,
+        payment_intent_id: session.id,
+        payment_status: "pending",
+        status: "pending",
+      });
+    }
+
+    return new Response(JSON.stringify({ url: session.url }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+  } catch (error) {
+    return new Response(JSON.stringify({ error: (error as Error).message }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+    });
+  }
+});
