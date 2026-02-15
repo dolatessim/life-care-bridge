@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import ServiceCard from "@/components/ServiceCard";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
+
+interface ServiceRow {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  duration_minutes: number;
+  category: string;
+  professional_profiles: {
+    title: string;
+    location: string;
+    user_id: string;
+    profiles?: { full_name: string } | null;
+  };
+}
+
+const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy"];
+
+const BrowseServices = () => {
+  const [searchParams] = useSearchParams();
+  const initialCategory = searchParams.get("category") || "all";
+  const [services, setServices] = useState<ServiceRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
+
+  useEffect(() => {
+    const fetchServices = async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from("services")
+        .select("*, professional_profiles(title, location, user_id)")
+        .eq("is_active", true);
+
+      if (data) {
+        // Fetch profile names for each professional
+        const userIds = [...new Set((data as any[]).map((s: any) => s.professional_profiles?.user_id).filter(Boolean))];
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", userIds);
+
+        const profileMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
+
+        setServices(
+          (data as any[]).map((s: any) => ({
+            ...s,
+            professional_profiles: {
+              ...s.professional_profiles,
+              profiles: { full_name: profileMap.get(s.professional_profiles?.user_id) || "Professional" },
+            },
+          }))
+        );
+      }
+      setLoading(false);
+    };
+    fetchServices();
+  }, []);
+
+  const filtered = services.filter((s) => {
+    const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
+      s.description?.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = activeCategory === "all" || s.category.toLowerCase() === activeCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  return (
+    <div className="min-h-[calc(100vh-64px)] bg-background">
+      <div className="container mx-auto px-4 py-12">
+        <div className="mb-8">
+          <h1 className="mb-2 text-3xl font-bold font-serif">Browse Services</h1>
+          <p className="text-muted-foreground">Find the right health professional for your needs</p>
+        </div>
+
+        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search services..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat.toLowerCase())}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+                  activeCategory === cat.toLowerCase()
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:bg-primary/10"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-64 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-20 text-center">
+            <p className="text-lg text-muted-foreground">No services found. Check back soon!</p>
+          </div>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((s) => (
+              <ServiceCard
+                key={s.id}
+                id={s.id}
+                name={s.name}
+                description={s.description || ""}
+                price={Number(s.price)}
+                durationMinutes={s.duration_minutes}
+                category={s.category}
+                professionalName={s.professional_profiles?.profiles?.full_name || "Professional"}
+                professionalTitle={s.professional_profiles?.title || ""}
+                location={s.professional_profiles?.location || ""}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default BrowseServices;
