@@ -1,4 +1,4 @@
-import { Clock, MapPin, Star } from "lucide-react";
+import { Clock, MapPin, Star, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,29 +28,35 @@ const ServiceCard = ({
   location,
 }: ServiceCardProps) => {
   return (
-    <Card className="group overflow-hidden transition-all hover:shadow-elevated">
+    <Card className="group overflow-hidden border transition-all duration-300 hover:shadow-elevated hover:-translate-y-1">
       <CardContent className="p-6">
-        <div className="mb-3 flex items-start justify-between">
-          <Badge variant="secondary" className="text-xs">{category}</Badge>
-          <span className="text-lg font-bold text-primary">${price}</span>
+        <div className="mb-4 flex items-start justify-between">
+          <Badge variant="secondary" className="rounded-lg text-xs font-medium">{category}</Badge>
+          <div className="text-right">
+            <span className="text-2xl font-bold text-foreground">${price}</span>
+          </div>
         </div>
-        <h3 className="mb-1 text-lg font-semibold font-serif text-card-foreground">{name}</h3>
-        <p className="mb-4 text-sm text-muted-foreground line-clamp-2">{description}</p>
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Star className="h-4 w-4 text-accent" />
+        <h3 className="mb-1.5 text-lg font-semibold font-display text-card-foreground">{name}</h3>
+        <p className="mb-5 text-sm leading-relaxed text-muted-foreground line-clamp-2">{description}</p>
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2 text-sm">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10">
+              <Star className="h-3 w-3 text-primary" />
+            </div>
             <span className="font-medium text-card-foreground">{professionalName}</span>
-            <span>· {professionalTitle}</span>
+            {professionalTitle && <span className="text-muted-foreground">· {professionalTitle}</span>}
           </div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {durationMinutes} min</span>
-            {location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {location}</span>}
+            <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {durationMinutes} min</span>
+            {location && <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {location}</span>}
           </div>
         </div>
       </CardContent>
       <CardFooter className="border-t bg-muted/30 px-6 py-3">
         <Link to={`/services/${id}`} className="w-full">
-          <Button variant="ghost" size="sm" className="w-full">View Details</Button>
+          <Button variant="ghost" size="sm" className="w-full group-hover:text-primary transition-colors">
+            View Details <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+          </Button>
         </Link>
       </CardFooter>
     </Card>
