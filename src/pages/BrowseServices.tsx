@@ -20,7 +20,7 @@ interface ServiceRow {
   };
 }
 
-const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy"];
+const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers"];
 
 const BrowseServices = () => {
   const [searchParams] = useSearchParams();
