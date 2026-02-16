@@ -47,7 +47,7 @@ const Index = () => {
                 </Button>
               </Link>
               <Link to="/auth?mode=signup&role=professional">
-                <Button size="lg" variant="outline" className="border-primary-foreground/25 px-8 text-base text-primary-foreground hover:bg-primary-foreground/10">
+                <Button size="lg" variant="outline" className="border-primary-foreground/40 px-8 text-base text-primary-foreground bg-primary-foreground/10 hover:bg-primary-foreground/20">
                   Join as Professional
                 </Button>
               </Link>
