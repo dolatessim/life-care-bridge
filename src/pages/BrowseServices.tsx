@@ -73,12 +73,13 @@ const BrowseServices = () => {
   return (
     <div className="min-h-[calc(100vh-64px)] bg-background">
       <div className="container mx-auto px-4 py-12">
-        <div className="mb-8">
-          <h1 className="mb-2 text-3xl font-bold font-serif">Browse Services</h1>
+        <div className="mb-10">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">Marketplace</p>
+          <h1 className="mb-2 text-3xl font-bold font-display">Browse Services</h1>
           <p className="text-muted-foreground">Find the right health professional for your needs</p>
         </div>
 
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center">
+        <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -93,10 +94,10 @@ const BrowseServices = () => {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat.toLowerCase())}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                   activeCategory === cat.toLowerCase()
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:bg-primary/10"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "bg-secondary text-secondary-foreground hover:bg-primary/10"
                 }`}
               >
                 {cat}
@@ -108,11 +109,11 @@ const BrowseServices = () => {
         {loading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-64 animate-pulse rounded-xl bg-muted" />
+              <div key={i} className="h-64 animate-pulse rounded-2xl bg-muted" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-20 text-center">
+          <div className="py-24 text-center">
             <p className="text-lg text-muted-foreground">No services found. Check back soon!</p>
           </div>
         ) : (

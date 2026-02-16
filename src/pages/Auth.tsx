@@ -56,12 +56,12 @@ const Auth = () => {
 
   return (
     <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4 py-12">
-      <Card className="w-full max-w-md shadow-elevated">
+      <Card className="w-full max-w-md shadow-elevated border">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Heart className="h-6 w-6 text-primary" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl gradient-hero">
+            <Heart className="h-6 w-6 text-primary-foreground" />
           </div>
-          <CardTitle className="text-2xl font-serif">
+          <CardTitle className="text-2xl font-display">
             {mode === "login" ? "Welcome Back" : "Create Account"}
           </CardTitle>
           <CardDescription>
