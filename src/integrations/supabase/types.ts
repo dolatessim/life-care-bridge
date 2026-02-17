@@ -86,6 +86,8 @@ export type Database = {
           is_verified: boolean | null
           location: string | null
           specialty: string
+          stripe_account_id: string | null
+          stripe_onboarding_complete: boolean
           title: string
           updated_at: string
           user_id: string
@@ -98,6 +100,8 @@ export type Database = {
           is_verified?: boolean | null
           location?: string | null
           specialty?: string
+          stripe_account_id?: string | null
+          stripe_onboarding_complete?: boolean
           title?: string
           updated_at?: string
           user_id: string
@@ -110,6 +114,8 @@ export type Database = {
           is_verified?: boolean | null
           location?: string | null
           specialty?: string
+          stripe_account_id?: string | null
+          stripe_onboarding_complete?: boolean
           title?: string
           updated_at?: string
           user_id?: string
