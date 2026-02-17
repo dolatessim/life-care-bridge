@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
-import { Heart } from "lucide-react";
+import { Heart, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 type AppRole = "client" | "professional";
 
@@ -43,7 +44,28 @@ const Auth = () => {
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
       } else {
-        toast({ title: "Check your email", description: "We've sent you a verification link. Please verify your email to continue." });
+        if (role === "professional") {
+          toast({ title: "Account created!", description: "Redirecting you to set up payments..." });
+          // Wait briefly for the profile to be created by the trigger, then redirect to Stripe Connect
+          const waitForProfile = async () => {
+            for (let i = 0; i < 10; i++) {
+              await new Promise(r => setTimeout(r, 1000));
+              const { data: session } = await supabase.auth.getSession();
+              if (session?.session) {
+                const { data, error: fnError } = await supabase.functions.invoke("create-connect-account");
+                if (data?.url) {
+                  window.location.href = data.url;
+                  return;
+                }
+                if (fnError) console.error("Connect error:", fnError);
+              }
+            }
+            toast({ title: "Check your email", description: "Please verify your email, then complete Stripe onboarding from your dashboard." });
+          };
+          waitForProfile();
+        } else {
+          toast({ title: "Check your email", description: "We've sent you a verification link. Please verify your email to continue." });
+        }
       }
     } else {
       const { error } = await signIn(email, password);

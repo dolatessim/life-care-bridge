@@ -13,6 +13,7 @@ import ClientDashboard from "./pages/ClientDashboard";
 import ProfessionalDashboard from "./pages/ProfessionalDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import PaymentSuccess from "./pages/PaymentSuccess";
+import StripeConnectReturn from "./pages/StripeConnectReturn";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,8 @@ const App = () => (
             <Route path="/professional" element={<ProfessionalDashboard />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/payment-success" element={<PaymentSuccess />} />
+            <Route path="/stripe-connect-return" element={<StripeConnectReturn />} />
+            <Route path="/stripe-connect-refresh" element={<StripeConnectReturn />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
