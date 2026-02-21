@@ -28,7 +28,7 @@ serve(async (req) => {
     if (!serviceId || !price) throw new Error("Missing serviceId or price");
 
     const totalAmount = parseFloat(price);
-    const platformFee = totalAmount * 0.10;
+    const platformFee = totalAmount * 0.20;
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
