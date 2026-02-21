@@ -29,11 +29,32 @@ serve(async (req) => {
 
     const totalAmount = parseFloat(price);
     const platformFee = totalAmount * 0.10;
-    const totalWithFee = totalAmount + platformFee;
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
     });
+
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    // Get service + professional's Stripe account
+    const { data: svc } = await supabaseAdmin
+      .from("services")
+      .select("professional_id")
+      .eq("id", serviceId)
+      .single();
+    if (!svc) throw new Error("Service not found");
+
+    const { data: prof } = await supabaseAdmin
+      .from("professional_profiles")
+      .select("stripe_account_id, stripe_onboarding_complete")
+      .eq("id", svc.professional_id)
+      .single();
+    if (!prof?.stripe_account_id || !prof.stripe_onboarding_complete) {
+      throw new Error("This professional has not completed payment setup yet");
+    }
 
     // Find or skip customer
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
@@ -44,6 +65,7 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "http://localhost:3000";
 
+    // Total charged = base price (platform fee is taken from it)
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
@@ -55,12 +77,18 @@ serve(async (req) => {
               name: "Health Service Booking",
               description: `Service ID: ${serviceId}`,
             },
-            unit_amount: Math.round(totalWithFee * 100),
+            unit_amount: Math.round(totalAmount * 100),
           },
           quantity: 1,
         },
       ],
       mode: "payment",
+      payment_intent_data: {
+        application_fee_amount: Math.round(platformFee * 100),
+        transfer_data: {
+          destination: prof.stripe_account_id,
+        },
+      },
       success_url: `${origin}/payment-success`,
       cancel_url: `${origin}/services/${serviceId}`,
       metadata: {
@@ -72,27 +100,16 @@ serve(async (req) => {
     });
 
     // Create booking record
-    // First get the service to find professional_id
-    const { data: svc } = await createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    ).from("services").select("professional_id").eq("id", serviceId).single();
-
-    if (svc) {
-      await createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-      ).from("bookings").insert({
-        client_id: user.id,
-        service_id: serviceId,
-        professional_id: svc.professional_id,
-        total_amount: totalWithFee,
-        platform_fee: platformFee,
-        payment_intent_id: session.id,
-        payment_status: "pending",
-        status: "pending",
-      });
-    }
+    await supabaseAdmin.from("bookings").insert({
+      client_id: user.id,
+      service_id: serviceId,
+      professional_id: svc.professional_id,
+      total_amount: totalAmount,
+      platform_fee: platformFee,
+      payment_intent_id: session.id,
+      payment_status: "pending",
+      status: "pending",
+    });
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
