@@ -62,7 +62,7 @@ const ServiceDetail = () => {
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
   if (!service) return <div className="p-8 text-center text-muted-foreground">Service not found</div>;
 
-  const totalWithFee = (Number(service.price) * 1.1).toFixed(2);
+  const totalPrice = Number(service.price).toFixed(2);
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-background">
@@ -75,10 +75,7 @@ const ServiceDetail = () => {
           <CardContent className="p-8">
             <div className="mb-4 flex items-start justify-between">
               <Badge variant="secondary">{service.category}</Badge>
-              <div className="text-right">
-                <p className="text-2xl font-bold text-primary">${service.price}</p>
-                <p className="text-xs text-muted-foreground">+ 10% service fee</p>
-              </div>
+              <p className="text-2xl font-bold text-primary">${service.price}</p>
             </div>
 
             <h1 className="mb-2 text-3xl font-bold font-serif">{service.name}</h1>
@@ -111,12 +108,10 @@ const ServiceDetail = () => {
 
             <div className="rounded-lg border bg-card p-4">
               <div className="mb-3 space-y-1 text-sm">
-                <div className="flex justify-between"><span>Service</span><span>${service.price}</span></div>
-                <div className="flex justify-between text-muted-foreground"><span>Platform fee (10%)</span><span>${(Number(service.price) * 0.1).toFixed(2)}</span></div>
-                <div className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>${totalWithFee}</span></div>
+                <div className="flex justify-between font-semibold"><span>Total</span><span>${totalPrice}</span></div>
               </div>
               <Button onClick={handleBook} className="w-full" size="lg" disabled={paying}>
-                {paying ? "Processing..." : `Book & Pay $${totalWithFee}`}
+                {paying ? "Processing..." : `Book & Pay $${totalPrice}`}
               </Button>
             </div>
           </CardContent>
