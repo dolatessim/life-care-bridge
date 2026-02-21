@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, DollarSign, Calendar } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, ChevronLeft, ChevronRight, History, CalendarCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { format, isSameDay, startOfMonth, endOfMonth, isAfter, isBefore } from "date-fns";
 
 const CATEGORIES = ["Doctors", "Psychologists", "Nutritionists", "Physiotherapy"];
 
@@ -23,6 +25,7 @@ const ProfessionalDashboard = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
   const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors" });
+  const [selectedCalDate, setSelectedCalDate] = useState<Date>(new Date());
 
   // Profile form
   const [profileForm, setProfileForm] = useState({ title: "", bio: "", specialty: "", location: "", experience_years: "0" });
@@ -57,15 +60,38 @@ const ProfessionalDashboard = () => {
 
       const { data: bks } = await supabase
         .from("bookings")
-        .select("*, services(name)")
+        .select("*, services(name, duration_minutes)")
         .eq("professional_id", prof.id)
-        .order("created_at", { ascending: false });
+        .order("scheduled_at", { ascending: true });
       setBookings(bks || []);
     }
     setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, [user]);
+
+  // Stats
+  const now = new Date();
+  const pastBookings = useMemo(() => bookings.filter(b => {
+    if (!b.scheduled_at) return true; // no date = treat as past
+    return isBefore(new Date(b.scheduled_at), now);
+  }), [bookings]);
+
+  const futureConfirmed = useMemo(() => bookings.filter(b => {
+    if (!b.scheduled_at) return false;
+    return isAfter(new Date(b.scheduled_at), now) && b.status !== "cancelled";
+  }), [bookings]);
+
+  // Calendar helpers
+  const bookingsOnDate = useMemo(() => {
+    return bookings.filter(b => b.scheduled_at && isSameDay(new Date(b.scheduled_at), selectedCalDate));
+  }, [bookings, selectedCalDate]);
+
+  const datesWithBookings = useMemo(() => {
+    return bookings
+      .filter(b => b.scheduled_at)
+      .map(b => new Date(b.scheduled_at));
+  }, [bookings]);
 
   const saveProfile = async () => {
     if (!profile) return;
@@ -184,13 +210,75 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Stats */}
-        <div className="mb-10 grid gap-4 md:grid-cols-3">
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Active Services</CardTitle></CardHeader>
-            <CardContent><p className="text-3xl font-bold">{services.filter(s => s.is_active).length}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total Bookings</CardTitle></CardHeader>
-            <CardContent><p className="text-3xl font-bold">{bookings.length}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Revenue</CardTitle></CardHeader>
-            <CardContent><p className="text-3xl font-bold text-primary">${bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent></Card>
+        <div className="mb-10 grid gap-4 md:grid-cols-4">
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><History className="h-4 w-4" /> Past Bookings</CardTitle></CardHeader>
+            <CardContent><p className="text-3xl font-bold">{pastBookings.length}</p></CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarCheck className="h-4 w-4" /> Upcoming</CardTitle></CardHeader>
+            <CardContent><p className="text-3xl font-bold">{futureConfirmed.length}</p></CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Active Services</CardTitle></CardHeader>
+            <CardContent><p className="text-3xl font-bold">{services.filter(s => s.is_active).length}</p></CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Revenue</CardTitle></CardHeader>
+            <CardContent><p className="text-3xl font-bold text-primary">${bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent>
+          </Card>
+        </div>
+
+        {/* Calendar Section */}
+        <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><CalendarIcon className="h-5 w-5" /> Booking Calendar</h2>
+        <div className="mb-10 grid gap-6 lg:grid-cols-[auto_1fr]">
+          <Card className="w-fit">
+            <CardContent className="p-4">
+              <Calendar
+                mode="single"
+                selected={selectedCalDate}
+                onSelect={(d) => d && setSelectedCalDate(d)}
+                modifiers={{ booked: datesWithBookings }}
+                modifiersClassNames={{ booked: "bg-primary/20 font-bold" }}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm text-muted-foreground">
+                {format(selectedCalDate, "EEEE, MMMM d, yyyy")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {bookingsOnDate.length === 0 ? (
+                <p className="py-8 text-center text-muted-foreground">No bookings on this day</p>
+              ) : (
+                <div className="space-y-3">
+                  {bookingsOnDate
+                    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
+                    .map((b) => (
+                      <div key={b.id} className="flex items-center justify-between rounded-lg border p-3">
+                        <div>
+                          <p className="font-semibold">{b.services?.name || "Service"}</p>
+                          <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Clock className="h-3 w-3" />
+                            {format(new Date(b.scheduled_at), "h:mm a")}
+                            {" · "}
+                            {b.services?.duration_minutes || 60} min
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold">${b.total_amount}</span>
+                          <Badge variant={b.status === "cancelled" ? "destructive" : b.payment_status === "paid" ? "default" : "secondary"}>
+                            {b.status === "cancelled" ? "cancelled" : b.payment_status}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Services */}
@@ -221,8 +309,8 @@ const ProfessionalDashboard = () => {
           </div>
         )}
 
-        {/* Bookings */}
-        <h2 className="mb-4 text-xl font-semibold font-serif">Recent Bookings</h2>
+        {/* Recent Bookings List */}
+        <h2 className="mb-4 text-xl font-semibold font-serif">All Bookings</h2>
         {bookings.length === 0 ? (
           <Card className="py-12 text-center"><p className="text-muted-foreground">No bookings yet.</p></Card>
         ) : (
@@ -232,7 +320,12 @@ const ProfessionalDashboard = () => {
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
                     <p className="font-semibold">{b.services?.name || "Service"}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(b.created_at).toLocaleDateString()}</p>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <CalendarIcon className="h-3 w-3" />
+                      {b.scheduled_at
+                        ? format(new Date(b.scheduled_at), "MMM d, yyyy · h:mm a")
+                        : new Date(b.created_at).toLocaleDateString()}
+                    </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold">${b.total_amount}</span>

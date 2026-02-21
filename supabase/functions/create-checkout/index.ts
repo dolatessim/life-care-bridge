@@ -24,8 +24,9 @@ serve(async (req) => {
     const user = data.user;
     if (!user?.email) throw new Error("User not authenticated");
 
-    const { serviceId, price } = await req.json();
+    const { serviceId, price, scheduledAt } = await req.json();
     if (!serviceId || !price) throw new Error("Missing serviceId or price");
+    if (!scheduledAt) throw new Error("Missing scheduledAt - please select a date and time");
 
     const totalAmount = parseFloat(price);
     const platformFee = totalAmount * 0.20;
@@ -39,10 +40,10 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // Get service + professional's Stripe account
+    // Get service details including duration
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("professional_id")
+      .select("professional_id, duration_minutes")
       .eq("id", serviceId)
       .single();
     if (!svc) throw new Error("Service not found");
@@ -56,7 +57,31 @@ serve(async (req) => {
       throw new Error("This professional has not completed payment setup yet");
     }
 
-    // Find or skip customer
+    // Check for scheduling conflicts
+    const requestedStart = new Date(scheduledAt);
+    const requestedEnd = new Date(requestedStart.getTime() + (svc.duration_minutes || 60) * 60000);
+
+    const { data: existingBookings } = await supabaseAdmin
+      .from("bookings")
+      .select("scheduled_at, services(duration_minutes)")
+      .eq("professional_id", svc.professional_id)
+      .not("status", "eq", "cancelled")
+      .not("scheduled_at", "is", null);
+
+    if (existingBookings) {
+      for (const booking of existingBookings) {
+        const bStart = new Date(booking.scheduled_at!);
+        const bDuration = (booking as any).services?.duration_minutes || 60;
+        const bEnd = new Date(bStart.getTime() + bDuration * 60000);
+        
+        // Overlap check
+        if (requestedStart < bEnd && requestedEnd > bStart) {
+          throw new Error("This time slot is already booked. Please choose a different time.");
+        }
+      }
+    }
+
+    // Find or create customer
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
     let customerId;
     if (customers.data.length > 0) {
@@ -65,7 +90,6 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "http://localhost:3000";
 
-    // Total charged = base price (platform fee is taken from it)
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
@@ -96,6 +120,7 @@ serve(async (req) => {
         user_id: user.id,
         platform_fee: platformFee.toFixed(2),
         base_price: totalAmount.toFixed(2),
+        scheduled_at: scheduledAt,
       },
     });
 
@@ -109,6 +134,7 @@ serve(async (req) => {
       payment_intent_id: session.id,
       payment_status: "pending",
       status: "pending",
+      scheduled_at: scheduledAt,
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

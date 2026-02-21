@@ -5,8 +5,18 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Clock, MapPin, Star, ArrowLeft } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Clock, MapPin, Star, ArrowLeft, CalendarIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+
+const TIME_SLOTS = [
+  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
+  "15:00", "15:30", "16:00", "16:30", "17:00",
+];
 
 const ServiceDetail = () => {
   const { id } = useParams();
@@ -16,9 +26,12 @@ const ServiceDetail = () => {
   const [service, setService] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [selectedTime, setSelectedTime] = useState<string>("");
+  const [bookedSlots, setBookedSlots] = useState<{ start: Date; end: Date }[]>([]);
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchService = async () => {
       if (!id) return;
       const { data } = await supabase
         .from("services")
@@ -33,21 +46,70 @@ const ServiceDetail = () => {
           .eq("user_id", (data as any).professional_profiles?.user_id)
           .single();
         setService({ ...data, professional_name: profile?.full_name || "Professional" });
+
+        // Fetch existing bookings for this professional
+        const { data: bookings } = await supabase
+          .from("bookings")
+          .select("scheduled_at, services(duration_minutes)")
+          .eq("professional_id", (data as any).professional_profiles?.id)
+          .neq("status", "cancelled")
+          .not("scheduled_at", "is", null);
+
+        if (bookings) {
+          setBookedSlots(
+            bookings.map((b: any) => {
+              const start = new Date(b.scheduled_at);
+              const dur = b.services?.duration_minutes || 60;
+              return { start, end: new Date(start.getTime() + dur * 60000) };
+            })
+          );
+        }
       }
       setLoading(false);
     };
-    fetch();
+    fetchService();
   }, [id]);
+
+  const isSlotBooked = (date: Date, time: string): boolean => {
+    const [h, m] = time.split(":").map(Number);
+    const slotStart = new Date(date);
+    slotStart.setHours(h, m, 0, 0);
+    const duration = service?.duration_minutes || 60;
+    const slotEnd = new Date(slotStart.getTime() + duration * 60000);
+
+    return bookedSlots.some((b) => slotStart < b.end && slotEnd > b.start);
+  };
+
+  const availableTimes = selectedDate
+    ? TIME_SLOTS.filter((t) => {
+        // Don't show past times for today
+        const now = new Date();
+        const [h, m] = t.split(":").map(Number);
+        const slotDate = new Date(selectedDate);
+        slotDate.setHours(h, m, 0, 0);
+        if (slotDate <= now) return false;
+        return !isSlotBooked(selectedDate, t);
+      })
+    : [];
 
   const handleBook = async () => {
     if (!user) {
       navigate("/auth?mode=login");
       return;
     }
+    if (!selectedDate || !selectedTime) {
+      toast({ title: "Select a date and time", description: "Please pick an available slot.", variant: "destructive" });
+      return;
+    }
+
     setPaying(true);
     try {
+      const [h, m] = selectedTime.split(":").map(Number);
+      const scheduledAt = new Date(selectedDate);
+      scheduledAt.setHours(h, m, 0, 0);
+
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { serviceId: id, price: service.price },
+        body: { serviceId: id, price: service.price, scheduledAt: scheduledAt.toISOString() },
       });
       if (error) throw error;
       if (data?.url) {
@@ -106,11 +168,54 @@ const ServiceDetail = () => {
               )}
             </div>
 
+            {/* Date & Time Picker */}
+            <div className="mb-6 rounded-lg border bg-card p-4">
+              <h3 className="mb-3 font-semibold">Select Date & Time</h3>
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-full justify-start text-left sm:w-[220px]">
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={(d) => { setSelectedDate(d); setSelectedTime(""); }}
+                      disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                    />
+                  </PopoverContent>
+                </Popover>
+
+                <Select value={selectedTime} onValueChange={setSelectedTime} disabled={!selectedDate}>
+                  <SelectTrigger className="w-full sm:w-[160px]">
+                    <SelectValue placeholder="Pick a time" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableTimes.length === 0 && selectedDate ? (
+                      <div className="px-3 py-2 text-sm text-muted-foreground">No slots available</div>
+                    ) : (
+                      availableTimes.map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              {selectedDate && selectedTime && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Booking for {format(selectedDate, "MMMM d, yyyy")} at {selectedTime}
+                </p>
+              )}
+            </div>
+
             <div className="rounded-lg border bg-card p-4">
               <div className="mb-3 space-y-1 text-sm">
                 <div className="flex justify-between font-semibold"><span>Total</span><span>${totalPrice}</span></div>
               </div>
-              <Button onClick={handleBook} className="w-full" size="lg" disabled={paying}>
+              <Button onClick={handleBook} className="w-full" size="lg" disabled={paying || !selectedDate || !selectedTime}>
                 {paying ? "Processing..." : `Book & Pay $${totalPrice}`}
               </Button>
             </div>
