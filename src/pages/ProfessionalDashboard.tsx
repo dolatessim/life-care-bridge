@@ -9,11 +9,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
-import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, ChevronLeft, ChevronRight, History, CalendarCheck } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { format, isSameDay, startOfMonth, endOfMonth, isAfter, isBefore } from "date-fns";
+import { format, isSameDay, isAfter, isBefore } from "date-fns";
 
 const CATEGORIES = ["Doctors", "Psychologists", "Nutritionists", "Physiotherapy"];
+
+const TIME_OPTIONS = [
+  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
+  "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+  "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+  "17:00", "17:30", "18:00",
+];
 
 const ProfessionalDashboard = () => {
   const { user } = useAuth();
@@ -21,11 +29,16 @@ const ProfessionalDashboard = () => {
   const [profile, setProfile] = useState<any>(null);
   const [services, setServices] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
+  const [blockedTimes, setBlockedTimes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
   const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors" });
   const [selectedCalDate, setSelectedCalDate] = useState<Date>(new Date());
+
+  // Block time form
+  const [blockDialogOpen, setBlockDialogOpen] = useState(false);
+  const [blockForm, setBlockForm] = useState({ startTime: "09:00", endTime: "10:00", reason: "" });
 
   // Profile form
   const [profileForm, setProfileForm] = useState({ title: "", bio: "", specialty: "", location: "", experience_years: "0" });
@@ -51,19 +64,14 @@ const ProfessionalDashboard = () => {
         experience_years: String(prof.experience_years || 0),
       });
 
-      const { data: svcs } = await supabase
-        .from("services")
-        .select("*")
-        .eq("professional_id", prof.id)
-        .order("created_at", { ascending: false });
+      const [{ data: svcs }, { data: bks }, { data: blocks }] = await Promise.all([
+        supabase.from("services").select("*").eq("professional_id", prof.id).order("created_at", { ascending: false }),
+        supabase.from("bookings").select("*, services(name, duration_minutes)").eq("professional_id", prof.id).order("scheduled_at", { ascending: true }),
+        supabase.from("blocked_times").select("*").eq("professional_id", prof.id).order("start_time", { ascending: true }),
+      ]);
       setServices(svcs || []);
-
-      const { data: bks } = await supabase
-        .from("bookings")
-        .select("*, services(name, duration_minutes)")
-        .eq("professional_id", prof.id)
-        .order("scheduled_at", { ascending: true });
       setBookings(bks || []);
+      setBlockedTimes(blocks || []);
     }
     setLoading(false);
   };
@@ -73,7 +81,7 @@ const ProfessionalDashboard = () => {
   // Stats
   const now = new Date();
   const pastBookings = useMemo(() => bookings.filter(b => {
-    if (!b.scheduled_at) return true; // no date = treat as past
+    if (!b.scheduled_at) return true;
     return isBefore(new Date(b.scheduled_at), now);
   }), [bookings]);
 
@@ -87,11 +95,55 @@ const ProfessionalDashboard = () => {
     return bookings.filter(b => b.scheduled_at && isSameDay(new Date(b.scheduled_at), selectedCalDate));
   }, [bookings, selectedCalDate]);
 
+  const blockedOnDate = useMemo(() => {
+    return blockedTimes.filter(bt => isSameDay(new Date(bt.start_time), selectedCalDate));
+  }, [blockedTimes, selectedCalDate]);
+
   const datesWithBookings = useMemo(() => {
-    return bookings
-      .filter(b => b.scheduled_at)
-      .map(b => new Date(b.scheduled_at));
+    return bookings.filter(b => b.scheduled_at).map(b => new Date(b.scheduled_at));
   }, [bookings]);
+
+  const datesWithBlocks = useMemo(() => {
+    return blockedTimes.map(bt => new Date(bt.start_time));
+  }, [blockedTimes]);
+
+  // Block time handlers
+  const saveBlockedTime = async () => {
+    if (!profile) return;
+    const [sh, sm] = blockForm.startTime.split(":").map(Number);
+    const [eh, em] = blockForm.endTime.split(":").map(Number);
+    const startDate = new Date(selectedCalDate);
+    startDate.setHours(sh, sm, 0, 0);
+    const endDate = new Date(selectedCalDate);
+    endDate.setHours(eh, em, 0, 0);
+
+    if (endDate <= startDate) {
+      toast({ title: "Invalid range", description: "End time must be after start time.", variant: "destructive" });
+      return;
+    }
+
+    const { error } = await supabase.from("blocked_times").insert({
+      professional_id: profile.id,
+      start_time: startDate.toISOString(),
+      end_time: endDate.toISOString(),
+      reason: blockForm.reason,
+    });
+
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Time blocked" });
+      setBlockDialogOpen(false);
+      setBlockForm({ startTime: "09:00", endTime: "10:00", reason: "" });
+      fetchData();
+    }
+  };
+
+  const deleteBlockedTime = async (id: string) => {
+    await supabase.from("blocked_times").delete().eq("id", id);
+    toast({ title: "Block removed" });
+    fetchData();
+  };
 
   const saveProfile = async () => {
     if (!profile) return;
@@ -238,21 +290,83 @@ const ProfessionalDashboard = () => {
                 mode="single"
                 selected={selectedCalDate}
                 onSelect={(d) => d && setSelectedCalDate(d)}
-                modifiers={{ booked: datesWithBookings }}
-                modifiersClassNames={{ booked: "bg-primary/20 font-bold" }}
+                modifiers={{ booked: datesWithBookings, blocked: datesWithBlocks }}
+                modifiersClassNames={{ booked: "bg-primary/20 font-bold", blocked: "bg-destructive/15 ring-1 ring-destructive/30" }}
               />
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-muted-foreground">
-                {format(selectedCalDate, "EEEE, MMMM d, yyyy")}
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm text-muted-foreground">
+                  {format(selectedCalDate, "EEEE, MMMM d, yyyy")}
+                </CardTitle>
+                <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      <Ban className="mr-1 h-3 w-3" /> Block Time
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader><DialogTitle>Block Time on {format(selectedCalDate, "MMM d, yyyy")}</DialogTitle></DialogHeader>
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <Label>Start Time</Label>
+                          <Select value={blockForm.startTime} onValueChange={(v) => setBlockForm({ ...blockForm, startTime: v })}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {TIME_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label>End Time</Label>
+                          <Select value={blockForm.endTime} onValueChange={(v) => setBlockForm({ ...blockForm, endTime: v })}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {TIME_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Reason (optional)</Label>
+                        <Input value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} placeholder="e.g. Lunch break, Personal" />
+                      </div>
+                      <Button onClick={saveBlockedTime} className="w-full">Block Time</Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </CardHeader>
             <CardContent>
-              {bookingsOnDate.length === 0 ? (
-                <p className="py-8 text-center text-muted-foreground">No bookings on this day</p>
-              ) : (
+              {/* Blocked times on this date */}
+              {blockedOnDate.length > 0 && (
+                <div className="mb-4 space-y-2">
+                  {blockedOnDate.map((bt) => (
+                    <div key={bt.id} className="flex items-center justify-between rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+                      <div className="flex items-center gap-2">
+                        <Ban className="h-4 w-4 text-destructive" />
+                        <div>
+                          <p className="text-sm font-medium text-destructive">Blocked</p>
+                          <p className="text-xs text-muted-foreground">
+                            {format(new Date(bt.start_time), "h:mm a")} – {format(new Date(bt.end_time), "h:mm a")}
+                            {bt.reason && ` · ${bt.reason}`}
+                          </p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm" onClick={() => deleteBlockedTime(bt.id)} className="text-muted-foreground hover:text-destructive">
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {bookingsOnDate.length === 0 && blockedOnDate.length === 0 ? (
+                <p className="py-8 text-center text-muted-foreground">No bookings or blocks on this day</p>
+              ) : bookingsOnDate.length > 0 ? (
                 <div className="space-y-3">
                   {bookingsOnDate
                     .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
@@ -276,7 +390,7 @@ const ProfessionalDashboard = () => {
                       </div>
                     ))}
                 </div>
-              )}
+              ) : null}
             </CardContent>
           </Card>
         </div>

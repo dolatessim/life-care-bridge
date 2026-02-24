@@ -74,9 +74,25 @@ serve(async (req) => {
         const bDuration = (booking as any).services?.duration_minutes || 60;
         const bEnd = new Date(bStart.getTime() + bDuration * 60000);
         
-        // Overlap check
         if (requestedStart < bEnd && requestedEnd > bStart) {
           throw new Error("This time slot is already booked. Please choose a different time.");
+        }
+      }
+    }
+
+    // Check for blocked times
+    const { data: blockedTimes } = await supabaseAdmin
+      .from("blocked_times")
+      .select("start_time, end_time")
+      .eq("professional_id", svc.professional_id);
+
+    if (blockedTimes) {
+      for (const bt of blockedTimes) {
+        const bStart = new Date(bt.start_time);
+        const bEnd = new Date(bt.end_time);
+        
+        if (requestedStart < bEnd && requestedEnd > bStart) {
+          throw new Error("This time slot is unavailable. The professional has blocked this time.");
         }
       }
     }
