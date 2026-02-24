@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Heart, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
+import NotificationBell from "@/components/NotificationBell";
 
 const Navbar = () => {
   const { user, role, signOut } = useAuth();
@@ -44,6 +45,7 @@ const Navbar = () => {
                   Dashboard
                 </Button>
               </Link>
+              <NotificationBell />
               <div className="ml-2 h-5 w-px bg-border" />
               <Button variant="ghost" size="sm" onClick={handleSignOut} className="ml-2 text-muted-foreground hover:text-foreground">
                 <LogOut className="mr-1.5 h-4 w-4" /> Sign Out
