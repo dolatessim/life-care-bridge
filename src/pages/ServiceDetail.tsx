@@ -29,6 +29,7 @@ const ServiceDetail = () => {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [bookedSlots, setBookedSlots] = useState<{ start: Date; end: Date }[]>([]);
+  const [blockedSlots, setBlockedSlots] = useState<{ start: Date; end: Date }[]>([]);
 
   useEffect(() => {
     const fetchService = async () => {
@@ -47,13 +48,19 @@ const ServiceDetail = () => {
           .single();
         setService({ ...data, professional_name: profile?.full_name || "Professional" });
 
-        // Fetch existing bookings for this professional
-        const { data: bookings } = await supabase
-          .from("bookings")
-          .select("scheduled_at, services(duration_minutes)")
-          .eq("professional_id", (data as any).professional_profiles?.id)
-          .neq("status", "cancelled")
-          .not("scheduled_at", "is", null);
+        // Fetch existing bookings and blocked times in parallel
+        const [{ data: bookings }, { data: blocks }] = await Promise.all([
+          supabase
+            .from("bookings")
+            .select("scheduled_at, services(duration_minutes)")
+            .eq("professional_id", (data as any).professional_profiles?.id)
+            .neq("status", "cancelled")
+            .not("scheduled_at", "is", null),
+          supabase
+            .from("blocked_times")
+            .select("start_time, end_time")
+            .eq("professional_id", (data as any).professional_profiles?.id),
+        ]);
 
         if (bookings) {
           setBookedSlots(
@@ -62,6 +69,14 @@ const ServiceDetail = () => {
               const dur = b.services?.duration_minutes || 60;
               return { start, end: new Date(start.getTime() + dur * 60000) };
             })
+          );
+        }
+        if (blocks) {
+          setBlockedSlots(
+            blocks.map((bt: any) => ({
+              start: new Date(bt.start_time),
+              end: new Date(bt.end_time),
+            }))
           );
         }
       }
@@ -77,7 +92,9 @@ const ServiceDetail = () => {
     const duration = service?.duration_minutes || 60;
     const slotEnd = new Date(slotStart.getTime() + duration * 60000);
 
-    return bookedSlots.some((b) => slotStart < b.end && slotEnd > b.start);
+    const hasBookingConflict = bookedSlots.some((b) => slotStart < b.end && slotEnd > b.start);
+    const hasBlockConflict = blockedSlots.some((b) => slotStart < b.end && slotEnd > b.start);
+    return hasBookingConflict || hasBlockConflict;
   };
 
   const availableTimes = selectedDate
