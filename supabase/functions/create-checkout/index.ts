@@ -125,7 +125,7 @@ serve(async (req) => {
     });
 
     // Create booking record
-    await supabaseAdmin.from("bookings").insert({
+    const { data: bookingRecord } = await supabaseAdmin.from("bookings").insert({
       client_id: user.id,
       service_id: serviceId,
       professional_id: svc.professional_id,
@@ -135,7 +135,21 @@ serve(async (req) => {
       payment_status: "pending",
       status: "pending",
       scheduled_at: scheduledAt,
-    });
+    }).select("id").single();
+
+    // Send email notification (fire-and-forget)
+    if (bookingRecord) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+      fetch(`${supabaseUrl}/functions/v1/send-booking-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${anonKey}`,
+        },
+        body: JSON.stringify({ bookingId: bookingRecord.id }),
+      }).catch(() => {});
+    }
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
