@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
 
@@ -20,8 +21,33 @@ const TIME_OPTIONS = [
   "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
   "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
   "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
-  "17:00", "17:30", "18:00",
+  "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00",
 ];
+
+const DAYS_OF_WEEK = [
+  { value: 0, label: "Sunday" },
+  { value: 1, label: "Monday" },
+  { value: 2, label: "Tuesday" },
+  { value: 3, label: "Wednesday" },
+  { value: 4, label: "Thursday" },
+  { value: 5, label: "Friday" },
+  { value: 6, label: "Saturday" },
+];
+
+type WorkingHour = {
+  id?: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  is_enabled: boolean;
+};
+
+const DEFAULT_WORKING_HOURS: WorkingHour[] = DAYS_OF_WEEK.map((d) => ({
+  day_of_week: d.value,
+  start_time: "09:00:00",
+  end_time: "17:00:00",
+  is_enabled: d.value >= 1 && d.value <= 5, // Mon-Fri enabled by default
+}));
 
 const ProfessionalDashboard = () => {
   const { user } = useAuth();
@@ -30,6 +56,7 @@ const ProfessionalDashboard = () => {
   const [services, setServices] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [blockedTimes, setBlockedTimes] = useState<any[]>([]);
+  const [workingHours, setWorkingHours] = useState<WorkingHour[]>(DEFAULT_WORKING_HOURS);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
@@ -43,6 +70,10 @@ const ProfessionalDashboard = () => {
   // Profile form
   const [profileForm, setProfileForm] = useState({ title: "", bio: "", specialty: "", location: "", experience_years: "0" });
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+
+  // Working hours
+  const [hoursDialogOpen, setHoursDialogOpen] = useState(false);
+  const [savingHours, setSavingHours] = useState(false);
 
   const fetchData = async () => {
     if (!user) return;
@@ -64,14 +95,25 @@ const ProfessionalDashboard = () => {
         experience_years: String(prof.experience_years || 0),
       });
 
-      const [{ data: svcs }, { data: bks }, { data: blocks }] = await Promise.all([
+      const [{ data: svcs }, { data: bks }, { data: blocks }, { data: hours }] = await Promise.all([
         supabase.from("services").select("*").eq("professional_id", prof.id).order("created_at", { ascending: false }),
         supabase.from("bookings").select("*, services(name, duration_minutes)").eq("professional_id", prof.id).order("scheduled_at", { ascending: true }),
         supabase.from("blocked_times").select("*").eq("professional_id", prof.id).order("start_time", { ascending: true }),
+        supabase.from("working_hours").select("*").eq("professional_id", prof.id).order("day_of_week", { ascending: true }),
       ]);
       setServices(svcs || []);
       setBookings(bks || []);
       setBlockedTimes(blocks || []);
+
+      if (hours && hours.length > 0) {
+        // Merge fetched hours with defaults for any missing days
+        const merged = DAYS_OF_WEEK.map((d) => {
+          const existing = hours.find((h: any) => h.day_of_week === d.value);
+          if (existing) return existing as WorkingHour;
+          return DEFAULT_WORKING_HOURS[d.value];
+        });
+        setWorkingHours(merged);
+      }
     }
     setLoading(false);
   };
@@ -145,6 +187,41 @@ const ProfessionalDashboard = () => {
     fetchData();
   };
 
+  // Working hours handlers
+  const updateWorkingHour = (dayOfWeek: number, field: keyof WorkingHour, value: any) => {
+    setWorkingHours((prev) =>
+      prev.map((wh) => (wh.day_of_week === dayOfWeek ? { ...wh, [field]: value } : wh))
+    );
+  };
+
+  const saveWorkingHours = async () => {
+    if (!profile) return;
+    setSavingHours(true);
+
+    // Upsert all working hours
+    const rows = workingHours.map((wh) => ({
+      ...(wh.id ? { id: wh.id } : {}),
+      professional_id: profile.id,
+      day_of_week: wh.day_of_week,
+      start_time: wh.start_time.length === 5 ? wh.start_time + ":00" : wh.start_time,
+      end_time: wh.end_time.length === 5 ? wh.end_time + ":00" : wh.end_time,
+      is_enabled: wh.is_enabled,
+    }));
+
+    // Delete existing and re-insert
+    await supabase.from("working_hours").delete().eq("professional_id", profile.id);
+    const { error } = await supabase.from("working_hours").insert(rows);
+
+    if (error) {
+      toast({ title: "Error saving hours", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Working hours saved" });
+      setHoursDialogOpen(false);
+      fetchData();
+    }
+    setSavingHours(false);
+  };
+
   const saveProfile = async () => {
     if (!profile) return;
     await supabase
@@ -204,6 +281,9 @@ const ProfessionalDashboard = () => {
     setDialogOpen(true);
   };
 
+  // Format time for display (HH:MM:SS -> HH:MM)
+  const formatTime = (t: string) => t.slice(0, 5);
+
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
 
   return (
@@ -214,7 +294,70 @@ const ProfessionalDashboard = () => {
             <h1 className="text-3xl font-bold font-serif">Professional Dashboard</h1>
             <p className="text-muted-foreground">Manage your services and appointments</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {/* Working Hours Dialog */}
+            <Dialog open={hoursDialogOpen} onOpenChange={setHoursDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline"><Settings className="mr-1 h-4 w-4" /> Working Hours</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader><DialogTitle>Set Working Hours</DialogTitle></DialogHeader>
+                <p className="text-sm text-muted-foreground mb-4">Configure when clients can book appointments with you.</p>
+                <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                  {workingHours.map((wh) => {
+                    const dayLabel = DAYS_OF_WEEK.find((d) => d.value === wh.day_of_week)?.label || "";
+                    return (
+                      <div key={wh.day_of_week} className="flex items-center gap-3 rounded-lg border p-3">
+                        <Switch
+                          checked={wh.is_enabled}
+                          onCheckedChange={(v) => updateWorkingHour(wh.day_of_week, "is_enabled", v)}
+                        />
+                        <span className={`w-24 text-sm font-medium ${!wh.is_enabled ? "text-muted-foreground" : ""}`}>
+                          {dayLabel}
+                        </span>
+                        {wh.is_enabled ? (
+                          <div className="flex items-center gap-2 flex-1">
+                            <Select
+                              value={formatTime(wh.start_time)}
+                              onValueChange={(v) => updateWorkingHour(wh.day_of_week, "start_time", v)}
+                            >
+                              <SelectTrigger className="w-[100px] h-8 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {TIME_OPTIONS.map((t) => (
+                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <span className="text-muted-foreground text-xs">to</span>
+                            <Select
+                              value={formatTime(wh.end_time)}
+                              onValueChange={(v) => updateWorkingHour(wh.day_of_week, "end_time", v)}
+                            >
+                              <SelectTrigger className="w-[100px] h-8 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {TIME_OPTIONS.map((t) => (
+                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Closed</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <Button onClick={saveWorkingHours} className="w-full mt-4" disabled={savingHours}>
+                  {savingHours ? "Saving..." : "Save Working Hours"}
+                </Button>
+              </DialogContent>
+            </Dialog>
+
             <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline"><Pencil className="mr-1 h-4 w-4" /> Edit Profile</Button>
@@ -278,6 +421,30 @@ const ProfessionalDashboard = () => {
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Revenue</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold text-primary">${bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent>
+          </Card>
+        </div>
+
+        {/* Working Hours Summary */}
+        <div className="mb-10">
+          <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><Clock className="h-5 w-5" /> Working Hours</h2>
+          <Card>
+            <CardContent className="p-4">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {workingHours.map((wh) => {
+                  const dayLabel = DAYS_OF_WEEK.find((d) => d.value === wh.day_of_week)?.label || "";
+                  return (
+                    <div key={wh.day_of_week} className={`flex items-center gap-2 rounded-md p-2 text-sm ${wh.is_enabled ? "" : "opacity-50"}`}>
+                      <span className="font-medium w-20">{dayLabel.slice(0, 3)}</span>
+                      {wh.is_enabled ? (
+                        <span className="text-muted-foreground">{formatTime(wh.start_time)} – {formatTime(wh.end_time)}</span>
+                      ) : (
+                        <span className="text-muted-foreground italic">Closed</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
           </Card>
         </div>
 

@@ -12,11 +12,19 @@ import { Clock, MapPin, Star, ArrowLeft, CalendarIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
-const TIME_SLOTS = [
-  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
-  "15:00", "15:30", "16:00", "16:30", "17:00",
+const ALL_TIME_SLOTS = [
+  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
+  "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+  "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+  "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00",
 ];
+
+type WorkingHourEntry = {
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  is_enabled: boolean;
+};
 
 const ServiceDetail = () => {
   const { id } = useParams();
@@ -30,6 +38,7 @@ const ServiceDetail = () => {
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [bookedSlots, setBookedSlots] = useState<{ start: Date; end: Date }[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<{ start: Date; end: Date }[]>([]);
+  const [workingHours, setWorkingHours] = useState<WorkingHourEntry[]>([]);
 
   useEffect(() => {
     const fetchService = async () => {
@@ -41,26 +50,18 @@ const ServiceDetail = () => {
         .single();
 
       if (data) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("user_id", (data as any).professional_profiles?.user_id)
-          .single();
-        setService({ ...data, professional_name: profile?.full_name || "Professional" });
+        const profId = (data as any).professional_profiles?.id;
+        const profUserId = (data as any).professional_profiles?.user_id;
 
-        // Fetch existing bookings and blocked times in parallel
-        const [{ data: bookings }, { data: blocks }] = await Promise.all([
-          supabase
-            .from("bookings")
-            .select("scheduled_at, services(duration_minutes)")
-            .eq("professional_id", (data as any).professional_profiles?.id)
-            .neq("status", "cancelled")
-            .not("scheduled_at", "is", null),
-          supabase
-            .from("blocked_times")
-            .select("start_time, end_time")
-            .eq("professional_id", (data as any).professional_profiles?.id),
+        const [{ data: profile }, { data: bookings }, { data: blocks }, { data: hours }] = await Promise.all([
+          supabase.from("profiles").select("full_name").eq("user_id", profUserId).single(),
+          supabase.from("bookings").select("scheduled_at, services(duration_minutes)")
+            .eq("professional_id", profId).neq("status", "cancelled").not("scheduled_at", "is", null),
+          supabase.from("blocked_times").select("start_time, end_time").eq("professional_id", profId),
+          supabase.from("working_hours").select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
         ]);
+
+        setService({ ...data, professional_name: profile?.full_name || "Professional" });
 
         if (bookings) {
           setBookedSlots(
@@ -72,18 +73,25 @@ const ServiceDetail = () => {
           );
         }
         if (blocks) {
-          setBlockedSlots(
-            blocks.map((bt: any) => ({
-              start: new Date(bt.start_time),
-              end: new Date(bt.end_time),
-            }))
-          );
+          setBlockedSlots(blocks.map((bt: any) => ({ start: new Date(bt.start_time), end: new Date(bt.end_time) })));
+        }
+        if (hours) {
+          setWorkingHours(hours as WorkingHourEntry[]);
         }
       }
       setLoading(false);
     };
     fetchService();
   }, [id]);
+
+  // Get working hours for a given day (0=Sunday)
+  const getWorkingHoursForDay = (date: Date): { start: string; end: string } | null => {
+    const dow = date.getDay();
+    const wh = workingHours.find((h) => h.day_of_week === dow);
+    if (!wh || !wh.is_enabled) return null;
+    // start_time/end_time are "HH:MM:SS" or "HH:MM"
+    return { start: wh.start_time.slice(0, 5), end: wh.end_time.slice(0, 5) };
+  };
 
   const isSlotBooked = (date: Date, time: string): boolean => {
     const [h, m] = time.split(":").map(Number);
@@ -97,16 +105,32 @@ const ServiceDetail = () => {
     return hasBookingConflict || hasBlockConflict;
   };
 
+  // Check if a date is a working day
+  const isWorkingDay = (date: Date): boolean => {
+    if (workingHours.length === 0) return true; // No hours configured = all days open
+    const wh = workingHours.find((h) => h.day_of_week === date.getDay());
+    return wh ? wh.is_enabled : false;
+  };
+
   const availableTimes = selectedDate
-    ? TIME_SLOTS.filter((t) => {
-        // Don't show past times for today
-        const now = new Date();
-        const [h, m] = t.split(":").map(Number);
-        const slotDate = new Date(selectedDate);
-        slotDate.setHours(h, m, 0, 0);
-        if (slotDate <= now) return false;
-        return !isSlotBooked(selectedDate, t);
-      })
+    ? (() => {
+        const hours = getWorkingHoursForDay(selectedDate);
+        // If no working hours configured, use all slots; otherwise filter by working hours
+        const slotsToCheck = workingHours.length === 0
+          ? ALL_TIME_SLOTS
+          : hours
+            ? ALL_TIME_SLOTS.filter((t) => t >= hours.start && t < hours.end)
+            : [];
+
+        return slotsToCheck.filter((t) => {
+          const now = new Date();
+          const [h, m] = t.split(":").map(Number);
+          const slotDate = new Date(selectedDate);
+          slotDate.setHours(h, m, 0, 0);
+          if (slotDate <= now) return false;
+          return !isSlotBooked(selectedDate, t);
+        });
+      })()
     : [];
 
   const handleBook = async () => {
@@ -201,7 +225,10 @@ const ServiceDetail = () => {
                       mode="single"
                       selected={selectedDate}
                       onSelect={(d) => { setSelectedDate(d); setSelectedTime(""); }}
-                      disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                      disabled={(date) => {
+                        if (date < new Date(new Date().setHours(0, 0, 0, 0))) return true;
+                        return !isWorkingDay(date);
+                      }}
                     />
                   </PopoverContent>
                 </Popover>

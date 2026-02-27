@@ -97,6 +97,33 @@ serve(async (req) => {
       }
     }
 
+    // Check working hours
+    const { data: workingHoursData } = await supabaseAdmin
+      .from("working_hours")
+      .select("day_of_week, start_time, end_time, is_enabled")
+      .eq("professional_id", svc.professional_id);
+
+    if (workingHoursData && workingHoursData.length > 0) {
+      const dayOfWeek = requestedStart.getUTCDay();
+      const wh = workingHoursData.find((h: any) => h.day_of_week === dayOfWeek);
+      
+      if (!wh || !wh.is_enabled) {
+        throw new Error("The professional is not available on this day.");
+      }
+
+      // Compare time portion: start_time is "HH:MM:SS"
+      const reqHours = requestedStart.getUTCHours();
+      const reqMinutes = requestedStart.getUTCMinutes();
+      const reqTimeStr = `${String(reqHours).padStart(2, "0")}:${String(reqMinutes).padStart(2, "0")}`;
+      
+      const whStart = wh.start_time.slice(0, 5);
+      const whEnd = wh.end_time.slice(0, 5);
+      
+      if (reqTimeStr < whStart || reqTimeStr >= whEnd) {
+        throw new Error("This time is outside the professional's working hours.");
+      }
+    }
+
     // Find or create customer
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
     let customerId;
