@@ -131,6 +131,13 @@ const Auth = () => {
               {submitting ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
             </Button>
           </form>
+          {mode === "login" && (
+            <div className="mt-2 text-center">
+              <button onClick={() => navigate("/reset-password")} className="text-sm text-muted-foreground hover:text-primary">
+                Forgot your password?
+              </button>
+            </div>
+          )}
           <div className="mt-4 text-center text-sm text-muted-foreground">
             {mode === "login" ? (
               <>Don't have an account?{" "}

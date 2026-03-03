@@ -39,15 +39,16 @@ serve(async (req) => {
     // Get professional's user_id and email
     const { data: prof } = await supabaseAdmin
       .from("professional_profiles")
-      .select("user_id")
+      .select("user_id, title")
       .eq("id", booking.professional_id)
       .single();
     if (!prof) throw new Error("Professional not found");
 
     const { data: { user: profUser } } = await supabaseAdmin.auth.admin.getUserById(prof.user_id);
-    if (!profUser?.email) throw new Error("Professional email not found");
 
-    // Get client name
+    // Get client email and name
+    const { data: { user: clientUser } } = await supabaseAdmin.auth.admin.getUserById(booking.client_id);
+
     const { data: clientProfile } = await supabaseAdmin
       .from("profiles")
       .select("full_name")
@@ -56,45 +57,72 @@ serve(async (req) => {
 
     const clientName = clientProfile?.full_name || "A client";
     const serviceName = (booking as any).services?.name || "a service";
+    const duration = (booking as any).services?.duration_minutes || 60;
     const scheduledAt = booking.scheduled_at
       ? new Date(booking.scheduled_at).toLocaleString("en-US", {
-          weekday: "long",
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
+          weekday: "long", year: "numeric", month: "long", day: "numeric",
+          hour: "numeric", minute: "2-digit",
         })
       : "TBD";
 
-    const emailRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: Deno.env.get("SENDER_EMAIL") || "HealthConnect <onboarding@resend.dev>",
-        to: [profUser.email],
-        subject: `New Booking: ${serviceName}`,
-        html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #16a34a;">New Booking Received!</h2>
-            <p>Hi there,</p>
-            <p><strong>${clientName}</strong> has booked <strong>${serviceName}</strong>.</p>
-            <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
-              <p style="margin: 4px 0;"><strong>Date & Time:</strong> ${scheduledAt}</p>
-              <p style="margin: 4px 0;"><strong>Amount:</strong> $${booking.total_amount}</p>
+    const senderEmail = Deno.env.get("SENDER_EMAIL") || "HealthConnect <onboarding@resend.dev>";
+    const results: any[] = [];
+
+    // Email to professional
+    if (profUser?.email) {
+      const profRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
+        body: JSON.stringify({
+          from: senderEmail,
+          to: [profUser.email],
+          subject: `New Booking: ${serviceName}`,
+          html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #16a34a;">New Booking Received!</h2>
+              <p>Hi${prof.title ? ` ${prof.title}` : ''},</p>
+              <p><strong>${clientName}</strong> has booked <strong>${serviceName}</strong>.</p>
+              <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
+                <p style="margin: 4px 0;"><strong>Date & Time:</strong> ${scheduledAt}</p>
+                <p style="margin: 4px 0;"><strong>Duration:</strong> ${duration} minutes</p>
+                <p style="margin: 4px 0;"><strong>Amount:</strong> $${booking.total_amount}</p>
+              </div>
+              <p>Log in to your dashboard to manage this booking.</p>
             </div>
-            <p>Log in to your dashboard to view the details.</p>
-          </div>
-        `,
-      }),
-    });
+          `,
+        }),
+      });
+      results.push({ to: "professional", data: await profRes.json() });
+    }
 
-    const emailData = await emailRes.json();
+    // Email to client
+    if (clientUser?.email) {
+      const clientRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
+        body: JSON.stringify({
+          from: senderEmail,
+          to: [clientUser.email],
+          subject: `Booking Confirmed: ${serviceName}`,
+          html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #16a34a;">Booking Confirmed!</h2>
+              <p>Hi ${clientName},</p>
+              <p>Your booking for <strong>${serviceName}</strong> has been received.</p>
+              <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
+                <p style="margin: 4px 0;"><strong>Date & Time:</strong> ${scheduledAt}</p>
+                <p style="margin: 4px 0;"><strong>Duration:</strong> ${duration} minutes</p>
+                <p style="margin: 4px 0;"><strong>Amount Paid:</strong> $${booking.total_amount}</p>
+              </div>
+              <p>You can view your booking details in your dashboard.</p>
+            </div>
+          `,
+        }),
+      });
+      results.push({ to: "client", data: await clientRes.json() });
+    }
 
-    return new Response(JSON.stringify({ success: true, emailData }), {
+    return new Response(JSON.stringify({ success: true, results }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
     });
