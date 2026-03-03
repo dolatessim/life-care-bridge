@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban, Settings } from "lucide-react";
+import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban, Settings, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
 
@@ -550,9 +550,27 @@ const ProfessionalDashboard = () => {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold">${b.total_amount}</span>
-                          <Badge variant={b.status === "cancelled" ? "destructive" : b.payment_status === "paid" ? "default" : "secondary"}>
-                            {b.status === "cancelled" ? "cancelled" : b.payment_status}
+                          <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
+                            {b.status === "cancelled" ? "cancelled" : b.status === "completed" ? "completed" : b.payment_status}
                           </Badge>
+                          {b.status === "pending" && (
+                            <div className="flex gap-1">
+                              <Button size="sm" variant="default" className="h-7 text-xs" onClick={async () => {
+                                await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
+                                toast({ title: "Booking confirmed" }); fetchData();
+                              }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
+                              <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={async () => {
+                                await supabase.from("bookings").update({ status: "cancelled" }).eq("id", b.id);
+                                toast({ title: "Booking cancelled" }); fetchData();
+                              }}><X className="h-3 w-3" /></Button>
+                            </div>
+                          )}
+                          {b.status === "confirmed" && (
+                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
+                              await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
+                              toast({ title: "Booking completed" }); fetchData();
+                            }}>Complete</Button>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -610,7 +628,27 @@ const ProfessionalDashboard = () => {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold">${b.total_amount}</span>
-                    <Badge variant={b.payment_status === "paid" ? "default" : "secondary"}>{b.payment_status}</Badge>
+                    <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
+                      {b.status === "cancelled" ? "cancelled" : b.status === "completed" ? "completed" : b.payment_status}
+                    </Badge>
+                    {b.status === "pending" && (
+                      <div className="flex gap-1">
+                        <Button size="sm" variant="default" className="h-7 text-xs" onClick={async () => {
+                          await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
+                          toast({ title: "Booking confirmed" }); fetchData();
+                        }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
+                        <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={async () => {
+                          await supabase.from("bookings").update({ status: "cancelled" }).eq("id", b.id);
+                          toast({ title: "Booking cancelled" }); fetchData();
+                        }}><X className="h-3 w-3" /></Button>
+                      </div>
+                    )}
+                    {b.status === "confirmed" && (
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
+                        await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
+                        toast({ title: "Booking completed" }); fetchData();
+                      }}>Complete</Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

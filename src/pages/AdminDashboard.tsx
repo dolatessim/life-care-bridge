@@ -1,18 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Users, DollarSign, Calendar, Briefcase, TrendingUp, Activity, ShieldCheck, ArrowUpRight, ArrowDownRight, CreditCard, UserCheck, Clock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import { format, subDays, subWeeks, subMonths, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
 const AdminDashboard = () => {
   const { role, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [stats, setStats] = useState({
     users: 0, professionals: 0, services: 0, bookings: 0,
     revenue: 0, fees: 0, paidBookings: 0, unpaidBookings: 0,
@@ -22,72 +28,129 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [professionals, setProfessionals] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
+  const [allRoles, setAllRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
 
   useEffect(() => {
-    if (!authLoading && role !== "admin") {
-      navigate("/");
-    }
+    if (!authLoading && role !== "admin") navigate("/");
   }, [role, authLoading, navigate]);
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes] = await Promise.all([
-        supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-        supabase.from("professional_profiles").select("*").order("created_at", { ascending: false }),
-        supabase.from("services").select("*, professional_profiles(title, user_id)").order("created_at", { ascending: false }),
-        supabase.from("bookings").select("*, services(name, price, category)").order("created_at", { ascending: false }),
-        supabase.from("user_roles").select("*"),
-      ]);
+  const fetchAll = async () => {
+    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes] = await Promise.all([
+      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("professional_profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("services").select("*, professional_profiles(title, user_id)").order("created_at", { ascending: false }),
+      supabase.from("bookings").select("*, services(name, price, category)").order("created_at", { ascending: false }),
+      supabase.from("user_roles").select("*"),
+    ]);
 
-      const allUsers = profilesRes.data || [];
-      const allProfs = profsRes.data || [];
-      const allServices = servicesRes.data || [];
-      const allBookings = bookingsRes.data || [];
-      const allRoles = rolesRes.data || [];
+    const allUsers = profilesRes.data || [];
+    const allProfs = profsRes.data || [];
+    const allServices = servicesRes.data || [];
+    const allBookings = bookingsRes.data || [];
+    const roles = rolesRes.data || [];
 
-      // Enrich users with roles
-      const enrichedUsers = allUsers.map((u: any) => {
-        const userRole = allRoles.find((r: any) => r.user_id === u.user_id);
-        return { ...u, role: userRole?.role || "client" };
-      });
+    const enrichedUsers = allUsers.map((u: any) => {
+      const userRole = roles.find((r: any) => r.user_id === u.user_id);
+      return { ...u, role: userRole?.role || "client", role_id: userRole?.id };
+    });
 
-      const totalRevenue = allBookings.reduce((s: number, b: any) => s + Number(b.total_amount || 0), 0);
-      const totalFees = allBookings.reduce((s: number, b: any) => s + Number(b.platform_fee || 0), 0);
-      const paidCount = allBookings.filter((b: any) => b.payment_status === "paid").length;
-      const verifiedCount = allProfs.filter((p: any) => p.is_verified).length;
-      const avgPrice = allServices.length > 0 ? allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0) / allServices.length : 0;
+    const totalRevenue = allBookings.reduce((s: number, b: any) => s + Number(b.total_amount || 0), 0);
+    const totalFees = allBookings.reduce((s: number, b: any) => s + Number(b.platform_fee || 0), 0);
+    const paidCount = allBookings.filter((b: any) => b.payment_status === "paid").length;
+    const verifiedCount = allProfs.filter((p: any) => p.is_verified).length;
+    const avgPrice = allServices.length > 0 ? allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0) / allServices.length : 0;
 
-      setStats({
-        users: allUsers.length,
-        professionals: allProfs.length,
-        services: allServices.length,
-        bookings: allBookings.length,
-        revenue: totalRevenue,
-        fees: totalFees,
-        paidBookings: paidCount,
-        unpaidBookings: allBookings.length - paidCount,
-        verifiedPros: verifiedCount,
-        avgServicePrice: avgPrice,
-        totalServiceValue: allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0),
-      });
-      setBookings(allBookings);
-      setUsers(enrichedUsers);
-      setProfessionals(allProfs);
-      setServices(allServices);
-      setLoading(false);
-    };
-    if (role === "admin") fetchAll();
-  }, [role]);
+    setStats({
+      users: allUsers.length, professionals: allProfs.length, services: allServices.length,
+      bookings: allBookings.length, revenue: totalRevenue, fees: totalFees,
+      paidBookings: paidCount, unpaidBookings: allBookings.length - paidCount,
+      verifiedPros: verifiedCount, avgServicePrice: avgPrice,
+      totalServiceValue: allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0),
+    });
+    setBookings(allBookings);
+    setUsers(enrichedUsers);
+    setProfessionals(allProfs);
+    setServices(allServices);
+    setAllRoles(roles);
+    setLoading(false);
+  };
+
+  useEffect(() => { if (role === "admin") fetchAll(); }, [role]);
+
+  // Revenue chart data
+  const chartData = useMemo(() => {
+    const now = new Date();
+    const daysBack = chartRange === "7d" ? 7 : chartRange === "30d" ? 30 : 90;
+    const cutoff = subDays(now, daysBack);
+    const paidBookings = bookings.filter((b: any) => b.payment_status === "paid" && isAfter(new Date(b.created_at), cutoff));
+
+    const buckets: Record<string, { revenue: number; fees: number; count: number }> = {};
+    paidBookings.forEach((b: any) => {
+      const key = chartRange === "7d"
+        ? format(new Date(b.created_at), "EEE")
+        : format(new Date(b.created_at), "MMM d");
+      if (!buckets[key]) buckets[key] = { revenue: 0, fees: 0, count: 0 };
+      buckets[key].revenue += Number(b.total_amount || 0);
+      buckets[key].fees += Number(b.platform_fee || 0);
+      buckets[key].count++;
+    });
+
+    return Object.entries(buckets).map(([date, data]) => ({ date, ...data }));
+  }, [bookings, chartRange]);
+
+  // Filtered data
+  const filteredBookings = useMemo(() => {
+    if (!searchTerm) return bookings;
+    const q = searchTerm.toLowerCase();
+    return bookings.filter((b: any) => b.services?.name?.toLowerCase().includes(q) || b.status?.toLowerCase().includes(q) || b.payment_status?.toLowerCase().includes(q));
+  }, [bookings, searchTerm]);
+
+  const filteredUsers = useMemo(() => {
+    if (!searchTerm) return users;
+    const q = searchTerm.toLowerCase();
+    return users.filter((u: any) => u.full_name?.toLowerCase().includes(q) || u.role?.toLowerCase().includes(q));
+  }, [users, searchTerm]);
+
+  const filteredProfessionals = useMemo(() => {
+    if (!searchTerm) return professionals;
+    const q = searchTerm.toLowerCase();
+    return professionals.filter((p: any) => p.title?.toLowerCase().includes(q) || p.specialty?.toLowerCase().includes(q) || p.location?.toLowerCase().includes(q));
+  }, [professionals, searchTerm]);
+
+  // Actions
+  const toggleVerify = async (profId: string, currentStatus: boolean) => {
+    const { error } = await supabase.from("professional_profiles").update({ is_verified: !currentStatus }).eq("id", profId);
+    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    else { toast({ title: currentStatus ? "Professional unverified" : "Professional verified" }); fetchAll(); }
+  };
+
+  const changeUserRole = async (userId: string, newRole: string, roleId?: string) => {
+    if (roleId) {
+      const { error } = await supabase.from("user_roles").update({ role: newRole as any }).eq("id", roleId);
+      if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+      else { toast({ title: "Role updated" }); fetchAll(); }
+    }
+  };
+
+  const exportCSV = (data: any[], filename: string) => {
+    if (data.length === 0) return;
+    const headers = Object.keys(data[0]).filter(k => typeof data[0][k] !== "object");
+    const csvRows = [headers.join(",")];
+    data.forEach((row) => {
+      csvRows.push(headers.map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","));
+    });
+    const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `${filename}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (authLoading || loading) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
-    );
+    return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
   }
-
   if (role !== "admin") return null;
 
   const paymentRate = stats.bookings > 0 ? (stats.paidBookings / stats.bookings) * 100 : 0;
@@ -117,7 +180,6 @@ const AdminDashboard = () => {
               <p className="text-xs text-muted-foreground mt-1">{stats.professionals} professionals • {stats.users - stats.professionals} clients</p>
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Bookings</CardTitle>
@@ -131,7 +193,6 @@ const AdminDashboard = () => {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Revenue</CardTitle>
@@ -142,7 +203,6 @@ const AdminDashboard = () => {
               <p className="text-xs text-muted-foreground mt-1">From {stats.paidBookings} transactions</p>
             </CardContent>
           </Card>
-
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-primary">Platform Fees (20%)</CardTitle>
@@ -169,7 +229,6 @@ const AdminDashboard = () => {
               <Progress value={paymentRate} className="h-2" />
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground flex items-center gap-2"><UserCheck className="h-4 w-4" /> Verified Professionals</CardTitle>
@@ -182,7 +241,6 @@ const AdminDashboard = () => {
               <Progress value={proVerifyRate} className="h-2" />
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground flex items-center gap-2"><Activity className="h-4 w-4" /> Marketplace</CardTitle>
@@ -192,6 +250,57 @@ const AdminDashboard = () => {
               <p className="text-xs text-muted-foreground">Active services • Avg price: ${stats.avgServicePrice.toFixed(2)}</p>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Revenue Chart */}
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">Revenue Trends</CardTitle>
+                <CardDescription>Revenue and platform fees over time</CardDescription>
+              </div>
+              <Select value={chartRange} onValueChange={(v) => setChartRange(v as any)}>
+                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                  <SelectItem value="90d">Last 90 days</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {chartData.length === 0 ? (
+              <p className="py-12 text-center text-muted-foreground">No revenue data for this period.</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                  <XAxis dataKey="date" className="text-xs" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                  <YAxis className="text-xs" tick={{ fill: 'hsl(var(--muted-foreground))' }} tickFormatter={(v) => `$${v}`} />
+                  <Tooltip
+                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                    labelStyle={{ color: 'hsl(var(--foreground))' }}
+                    formatter={(value: number) => [`$${value.toFixed(2)}`]}
+                  />
+                  <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Revenue" />
+                  <Bar dataKey="fees" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Platform Fee" />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Search & Export */}
+        <div className="mb-4 flex items-center gap-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9" />
+          </div>
+          <Button variant="outline" size="sm" onClick={() => exportCSV(bookings.map(b => ({ service: b.services?.name, status: b.status, payment: b.payment_status, amount: b.total_amount, fee: b.platform_fee, date: b.created_at, scheduled: b.scheduled_at })), "transactions")}>
+            <Download className="mr-1 h-4 w-4" /> Export CSV
+          </Button>
         </div>
 
         {/* Tabs */}
@@ -208,11 +317,11 @@ const AdminDashboard = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Recent Transactions</CardTitle>
-                <CardDescription>{bookings.length} total bookings</CardDescription>
+                <CardDescription>{filteredBookings.length} bookings</CardDescription>
               </CardHeader>
               <CardContent>
-                {bookings.length === 0 ? (
-                  <p className="py-8 text-center text-muted-foreground">No transactions yet.</p>
+                {filteredBookings.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No transactions found.</p>
                 ) : (
                   <Table>
                     <TableHeader>
@@ -228,7 +337,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {bookings.slice(0, 50).map((b: any) => (
+                      {filteredBookings.slice(0, 50).map((b: any) => (
                         <TableRow key={b.id}>
                           <TableCell className="font-medium">{b.services?.name || "—"}</TableCell>
                           <TableCell><Badge variant="outline" className="text-[10px]">{b.services?.category || "—"}</Badge></TableCell>
@@ -239,7 +348,7 @@ const AdminDashboard = () => {
                           <TableCell className="text-right font-medium">${Number(b.total_amount).toFixed(2)}</TableCell>
                           <TableCell className="text-right text-primary font-medium">${Number(b.platform_fee).toFixed(2)}</TableCell>
                           <TableCell>
-                            <Badge variant={b.status === "confirmed" ? "default" : b.status === "cancelled" ? "destructive" : "secondary"} className="text-[10px]">
+                            <Badge variant={b.status === "confirmed" ? "default" : b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : "secondary"} className="text-[10px]">
                               {b.status}
                             </Badge>
                           </TableCell>
@@ -262,11 +371,11 @@ const AdminDashboard = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">All Users</CardTitle>
-                <CardDescription>{users.length} registered users</CardDescription>
+                <CardDescription>{filteredUsers.length} registered users</CardDescription>
               </CardHeader>
               <CardContent>
-                {users.length === 0 ? (
-                  <p className="py-8 text-center text-muted-foreground">No users yet.</p>
+                {filteredUsers.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No users found.</p>
                 ) : (
                   <Table>
                     <TableHeader>
@@ -275,10 +384,11 @@ const AdminDashboard = () => {
                         <TableHead>Role</TableHead>
                         <TableHead>Phone</TableHead>
                         <TableHead>Joined</TableHead>
+                        <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {users.map((u: any) => (
+                      {filteredUsers.map((u: any) => (
                         <TableRow key={u.id}>
                           <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
                           <TableCell>
@@ -288,6 +398,21 @@ const AdminDashboard = () => {
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">{u.phone || "—"}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{new Date(u.created_at).toLocaleDateString()}</TableCell>
+                          <TableCell>
+                            <Select
+                              value={u.role}
+                              onValueChange={(newRole) => changeUserRole(u.user_id, newRole, u.role_id)}
+                            >
+                              <SelectTrigger className="w-[130px] h-8 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="client">Client</SelectItem>
+                                <SelectItem value="professional">Professional</SelectItem>
+                                <SelectItem value="admin">Admin</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -302,11 +427,11 @@ const AdminDashboard = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Professionals</CardTitle>
-                <CardDescription>{professionals.length} registered professionals • {stats.verifiedPros} verified</CardDescription>
+                <CardDescription>{filteredProfessionals.length} registered • {stats.verifiedPros} verified</CardDescription>
               </CardHeader>
               <CardContent>
-                {professionals.length === 0 ? (
-                  <p className="py-8 text-center text-muted-foreground">No professionals yet.</p>
+                {filteredProfessionals.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No professionals found.</p>
                 ) : (
                   <Table>
                     <TableHeader>
@@ -318,10 +443,11 @@ const AdminDashboard = () => {
                         <TableHead>Stripe</TableHead>
                         <TableHead>Verified</TableHead>
                         <TableHead>Joined</TableHead>
+                        <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {professionals.map((p: any) => (
+                      {filteredProfessionals.map((p: any) => (
                         <TableRow key={p.id}>
                           <TableCell className="font-medium">{p.title || "—"}</TableCell>
                           <TableCell>{p.specialty || "—"}</TableCell>
@@ -339,6 +465,16 @@ const AdminDashboard = () => {
                             }
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</TableCell>
+                          <TableCell>
+                            <Button
+                              variant={p.is_verified ? "outline" : "default"}
+                              size="sm"
+                              onClick={() => toggleVerify(p.id, !!p.is_verified)}
+                              className="text-xs"
+                            >
+                              {p.is_verified ? <><XCircle className="mr-1 h-3 w-3" /> Unverify</> : <><CheckCircle className="mr-1 h-3 w-3" /> Verify</>}
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
