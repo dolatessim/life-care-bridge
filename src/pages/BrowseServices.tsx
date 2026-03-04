@@ -41,12 +41,12 @@ const BrowseServices = () => {
       if (data) {
         // Fetch profile names for each professional
         const userIds = [...new Set((data as any[]).map((s: any) => s.professional_profiles?.user_id).filter(Boolean))];
-        const { data: profiles } = await supabase
-          .from("profiles_public" as any)
+        const { data: profiles } = await (supabase as any)
+          .from("profiles_public")
           .select("user_id, full_name")
           .in("user_id", userIds);
 
-        const profileMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
+        const profileMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
 
         setServices(
           (data as any[]).map((s: any) => ({
