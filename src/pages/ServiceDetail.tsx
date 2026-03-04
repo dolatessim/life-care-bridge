@@ -45,7 +45,7 @@ const ServiceDetail = () => {
       if (!id) return;
       const { data } = await supabase
         .from("services")
-        .select("*, professional_profiles(id, title, bio, location, experience_years, user_id)")
+        .select("id, name, description, price, duration_minutes, category, professional_id")
         .eq("id", id)
         .single();
 
