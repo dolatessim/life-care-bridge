@@ -42,7 +42,7 @@ const BrowseServices = () => {
         // Fetch profile names for each professional
         const userIds = [...new Set((data as any[]).map((s: any) => s.professional_profiles?.user_id).filter(Boolean))];
         const { data: profiles } = await supabase
-          .from("profiles")
+          .from("profiles_public" as any)
           .select("user_id, full_name")
           .in("user_id", userIds);
 

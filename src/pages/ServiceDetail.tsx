@@ -54,7 +54,7 @@ const ServiceDetail = () => {
         const profUserId = (data as any).professional_profiles?.user_id;
 
         const [{ data: profile }, { data: bookings }, { data: blocks }, { data: hours }] = await Promise.all([
-          supabase.from("profiles").select("full_name").eq("user_id", profUserId).single(),
+          supabase.from("profiles_public" as any).select("full_name").eq("user_id", profUserId).single(),
           supabase.from("bookings").select("scheduled_at, services(duration_minutes)")
             .eq("professional_id", profId).neq("status", "cancelled").not("scheduled_at", "is", null),
           supabase.from("blocked_times").select("start_time, end_time").eq("professional_id", profId),
