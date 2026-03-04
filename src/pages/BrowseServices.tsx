@@ -35,8 +35,16 @@ const BrowseServices = () => {
       setLoading(true);
       const { data } = await supabase
         .from("services")
-        .select("*, professional_profiles(title, location, user_id)")
+        .select("id, name, description, price, duration_minutes, category, professional_id")
         .eq("is_active", true);
+
+      if (data) {
+        // Get professional info via public view
+        const profIds = [...new Set((data as any[]).map((s: any) => s.professional_id).filter(Boolean))];
+        const { data: profs } = await (supabase as any)
+          .from("professional_profiles_public")
+          .select("id, user_id, title, location")
+          .in("id", profIds);
 
       if (data) {
         // Fetch profile names for each professional
