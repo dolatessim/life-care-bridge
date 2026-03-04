@@ -107,7 +107,7 @@ const ResetPassword = () => {
             <form onSubmit={handleUpdatePassword} className="space-y-4">
               <div>
                 <Label htmlFor="password">New Password</Label>
-                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" minLength={6} />
+                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" minLength={8} maxLength={128} />
               </div>
               <div>
                 <Label htmlFor="confirmPassword">Confirm Password</Label>
