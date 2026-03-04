@@ -50,8 +50,16 @@ const ServiceDetail = () => {
         .single();
 
       if (data) {
-        const profId = (data as any).professional_profiles?.id;
-        const profUserId = (data as any).professional_profiles?.user_id;
+        const profId = (data as any).professional_id;
+
+        // Get professional info via public view
+        const { data: profData } = await (supabase as any)
+          .from("professional_profiles_public")
+          .select("id, user_id, title, bio, location, experience_years")
+          .eq("id", profId)
+          .single();
+
+        const profUserId = profData?.user_id;
 
         const [{ data: profile }, { data: bookings }, { data: blocks }, { data: hours }] = await Promise.all([
           (supabase as any).from("profiles_public").select("full_name").eq("user_id", profUserId).single(),
@@ -61,7 +69,11 @@ const ServiceDetail = () => {
           supabase.from("working_hours").select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
         ]);
 
-        setService({ ...data, professional_name: (profile as any)?.full_name || "Professional" });
+        setService({
+          ...data,
+          professional_name: (profile as any)?.full_name || "Professional",
+          professional_profiles: profData || {},
+        });
 
         if (bookings) {
           setBookedSlots(
