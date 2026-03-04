@@ -241,11 +241,33 @@ const ProfessionalDashboard = () => {
 
   const saveService = async () => {
     if (!profile) return;
+    const name = form.name.trim();
+    const description = form.description.trim();
+    const price = parseFloat(form.price);
+    const duration = parseInt(form.duration_minutes);
+
+    if (!name || name.length > 200) {
+      toast({ title: "Invalid name", description: "Service name is required (max 200 chars).", variant: "destructive" });
+      return;
+    }
+    if (description.length > 2000) {
+      toast({ title: "Description too long", description: "Max 2000 characters.", variant: "destructive" });
+      return;
+    }
+    if (isNaN(price) || price <= 0 || price > 100000) {
+      toast({ title: "Invalid price", description: "Price must be between $0.01 and $100,000.", variant: "destructive" });
+      return;
+    }
+    if (isNaN(duration) || duration < 5 || duration > 480) {
+      toast({ title: "Invalid duration", description: "Duration must be between 5 and 480 minutes.", variant: "destructive" });
+      return;
+    }
+
     const payload = {
-      name: form.name,
-      description: form.description,
-      price: parseFloat(form.price),
-      duration_minutes: parseInt(form.duration_minutes),
+      name,
+      description,
+      price,
+      duration_minutes: duration,
       category: form.category,
       professional_id: profile.id,
     };

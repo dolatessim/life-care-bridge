@@ -35,27 +35,41 @@ const BrowseServices = () => {
       setLoading(true);
       const { data } = await supabase
         .from("services")
-        .select("*, professional_profiles(title, location, user_id)")
+        .select("id, name, description, price, duration_minutes, category, professional_id")
         .eq("is_active", true);
 
       if (data) {
-        // Fetch profile names for each professional
-        const userIds = [...new Set((data as any[]).map((s: any) => s.professional_profiles?.user_id).filter(Boolean))];
-        const { data: profiles } = await supabase
-          .from("profiles")
+        // Get professional info via public view
+        const profIds = [...new Set((data as any[]).map((s: any) => s.professional_id).filter(Boolean))];
+        const { data: profs } = await (supabase as any)
+          .from("professional_profiles_public")
+          .select("id, user_id, title, location")
+          .in("id", profIds);
+
+        const profMap = new Map((profs as any[])?.map((p: any) => [p.id, p]) || []);
+
+        // Fetch profile names
+        const userIds = [...new Set((profs as any[])?.map((p: any) => p.user_id).filter(Boolean) || [])];
+        const { data: profiles } = await (supabase as any)
+          .from("profiles_public")
           .select("user_id, full_name")
           .in("user_id", userIds);
 
-        const profileMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
+        const profileMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
 
         setServices(
-          (data as any[]).map((s: any) => ({
-            ...s,
-            professional_profiles: {
-              ...s.professional_profiles,
-              profiles: { full_name: profileMap.get(s.professional_profiles?.user_id) || "Professional" },
-            },
-          }))
+          (data as any[]).map((s: any) => {
+            const prof = profMap.get(s.professional_id) || {};
+            return {
+              ...s,
+              professional_profiles: {
+                title: prof.title || "",
+                location: prof.location || "",
+                user_id: prof.user_id || "",
+                profiles: { full_name: profileMap.get(prof.user_id) || "Professional" },
+              },
+            };
+          })
         );
       }
       setLoading(false);

@@ -47,6 +47,13 @@ export type Database = {
             referencedRelation: "professional_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       bookings: {
@@ -101,6 +108,13 @@ export type Database = {
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professional_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
             referencedColumns: ["id"]
           },
           {
@@ -265,6 +279,13 @@ export type Database = {
             referencedRelation: "professional_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "services_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -324,11 +345,86 @@ export type Database = {
             referencedRelation: "professional_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "working_hours_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      professional_profiles_public: {
+        Row: {
+          bio: string | null
+          created_at: string | null
+          experience_years: number | null
+          id: string | null
+          is_verified: boolean | null
+          location: string | null
+          specialty: string | null
+          stripe_onboarding_complete: boolean | null
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string | null
+          experience_years?: number | null
+          id?: string | null
+          is_verified?: boolean | null
+          location?: string | null
+          specialty?: string | null
+          stripe_onboarding_complete?: boolean | null
+          title?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string | null
+          experience_years?: number | null
+          id?: string | null
+          is_verified?: boolean | null
+          location?: string | null
+          specialty?: string | null
+          stripe_onboarding_complete?: boolean | null
+          title?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          full_name: string | null
+          id: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

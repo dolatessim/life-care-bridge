@@ -45,23 +45,35 @@ const ServiceDetail = () => {
       if (!id) return;
       const { data } = await supabase
         .from("services")
-        .select("*, professional_profiles(id, title, bio, location, experience_years, user_id)")
+        .select("id, name, description, price, duration_minutes, category, professional_id")
         .eq("id", id)
         .single();
 
       if (data) {
-        const profId = (data as any).professional_profiles?.id;
-        const profUserId = (data as any).professional_profiles?.user_id;
+        const profId = (data as any).professional_id;
+
+        // Get professional info via public view
+        const { data: profData } = await (supabase as any)
+          .from("professional_profiles_public")
+          .select("id, user_id, title, bio, location, experience_years")
+          .eq("id", profId)
+          .single();
+
+        const profUserId = profData?.user_id;
 
         const [{ data: profile }, { data: bookings }, { data: blocks }, { data: hours }] = await Promise.all([
-          supabase.from("profiles").select("full_name").eq("user_id", profUserId).single(),
+          (supabase as any).from("profiles_public").select("full_name").eq("user_id", profUserId).single(),
           supabase.from("bookings").select("scheduled_at, services(duration_minutes)")
             .eq("professional_id", profId).neq("status", "cancelled").not("scheduled_at", "is", null),
           supabase.from("blocked_times").select("start_time, end_time").eq("professional_id", profId),
           supabase.from("working_hours").select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
         ]);
 
-        setService({ ...data, professional_name: profile?.full_name || "Professional" });
+        setService({
+          ...data,
+          professional_name: (profile as any)?.full_name || "Professional",
+          professional_profiles: profData || {},
+        });
 
         if (bookings) {
           setBookedSlots(

@@ -8,8 +8,20 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Heart, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 
 type AppRole = "client" | "professional";
+
+const signUpSchema = z.object({
+  fullName: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name must be less than 100 characters"),
+  email: z.string().trim().email("Invalid email address").max(255),
+  password: z.string().min(8, "Password must be at least 8 characters").max(128, "Password must be less than 128 characters"),
+});
+
+const signInSchema = z.object({
+  email: z.string().trim().email("Invalid email address").max(255),
+  password: z.string().min(1, "Password is required").max(128),
+});
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -39,14 +51,37 @@ const Auth = () => {
     e.preventDefault();
     setSubmitting(true);
 
+    // Validate inputs
+    try {
+      if (mode === "signup") {
+        const result = signUpSchema.safeParse({ fullName, email, password });
+        if (!result.success) {
+          const firstError = result.error.errors[0]?.message || "Invalid input";
+          toast({ title: "Validation Error", description: firstError, variant: "destructive" });
+          setSubmitting(false);
+          return;
+        }
+      } else {
+        const result = signInSchema.safeParse({ email, password });
+        if (!result.success) {
+          const firstError = result.error.errors[0]?.message || "Invalid input";
+          toast({ title: "Validation Error", description: firstError, variant: "destructive" });
+          setSubmitting(false);
+          return;
+        }
+      }
+    } catch {
+      setSubmitting(false);
+      return;
+    }
+
     if (mode === "signup") {
-      const { error } = await signUp(email, password, fullName, role);
+      const { error } = await signUp(email.trim(), password, fullName.trim(), role);
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
       } else {
         if (role === "professional") {
           toast({ title: "Account created!", description: "Redirecting you to set up payments..." });
-          // Wait briefly for the profile to be created by the trigger, then redirect to Stripe Connect
           const waitForProfile = async () => {
             for (let i = 0; i < 10; i++) {
               await new Promise(r => setTimeout(r, 1000));
@@ -68,7 +103,7 @@ const Auth = () => {
         }
       }
     } else {
-      const { error } = await signIn(email, password);
+      const { error } = await signIn(email.trim(), password);
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
       }
@@ -96,7 +131,7 @@ const Auth = () => {
               <>
                 <div>
                   <Label htmlFor="fullName">Full Name</Label>
-                  <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Dr. Jane Smith" />
+                  <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Dr. Jane Smith" maxLength={100} />
                 </div>
                 <div>
                   <Label>I am a</Label>
@@ -121,14 +156,17 @@ const Auth = () => {
             )}
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" maxLength={255} />
             </div>
             <div>
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" minLength={6} />
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" minLength={8} maxLength={128} />
+              {mode === "signup" && (
+                <p className="mt-1 text-xs text-muted-foreground">Minimum 8 characters</p>
+              )}
             </div>
             <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+              {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait...</> : mode === "login" ? "Sign In" : "Create Account"}
             </Button>
           </form>
           {mode === "login" && (
