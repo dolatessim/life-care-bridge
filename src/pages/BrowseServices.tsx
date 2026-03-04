@@ -46,9 +46,10 @@ const BrowseServices = () => {
           .select("id, user_id, title, location")
           .in("id", profIds);
 
-      if (data) {
-        // Fetch profile names for each professional
-        const userIds = [...new Set((data as any[]).map((s: any) => s.professional_profiles?.user_id).filter(Boolean))];
+        const profMap = new Map((profs as any[])?.map((p: any) => [p.id, p]) || []);
+
+        // Fetch profile names
+        const userIds = [...new Set((profs as any[])?.map((p: any) => p.user_id).filter(Boolean) || [])];
         const { data: profiles } = await (supabase as any)
           .from("profiles_public")
           .select("user_id, full_name")
@@ -57,13 +58,18 @@ const BrowseServices = () => {
         const profileMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
 
         setServices(
-          (data as any[]).map((s: any) => ({
-            ...s,
-            professional_profiles: {
-              ...s.professional_profiles,
-              profiles: { full_name: profileMap.get(s.professional_profiles?.user_id) || "Professional" },
-            },
-          }))
+          (data as any[]).map((s: any) => {
+            const prof = profMap.get(s.professional_id) || {};
+            return {
+              ...s,
+              professional_profiles: {
+                title: prof.title || "",
+                location: prof.location || "",
+                user_id: prof.user_id || "",
+                profiles: { full_name: profileMap.get(prof.user_id) || "Professional" },
+              },
+            };
+          })
         );
       }
       setLoading(false);
