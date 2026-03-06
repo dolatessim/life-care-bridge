@@ -1,9 +1,16 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { Heart, LogOut, Menu, X } from "lucide-react";
+import { Heart, LogOut, Menu, X, User } from "lucide-react";
 import { useState } from "react";
 import NotificationBell from "@/components/NotificationBell";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const Navbar = () => {
   const { user, role, signOut } = useAuth();
@@ -47,9 +54,25 @@ const Navbar = () => {
               </Link>
               <NotificationBell />
               <div className="ml-2 h-5 w-px bg-border" />
-              <Button variant="ghost" size="sm" onClick={handleSignOut} className="ml-2 text-muted-foreground hover:text-foreground">
-                <LogOut className="mr-1.5 h-4 w-4" /> Sign Out
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="ml-1 text-muted-foreground hover:text-foreground">
+                    <User className="mr-1.5 h-4 w-4" /> Account
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => navigate("/profile")}>
+                    <User className="mr-2 h-4 w-4" /> My Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
+                    Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
+                    <LogOut className="mr-2 h-4 w-4" /> Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : (
             <>
@@ -81,6 +104,11 @@ const Navbar = () => {
               <>
                 <Link to={getDashboardLink()} onClick={() => setMobileOpen(false)}>
                   <Button variant="ghost" size="sm" className="w-full justify-start">Dashboard</Button>
+                </Link>
+                <Link to="/profile" onClick={() => setMobileOpen(false)}>
+                  <Button variant="ghost" size="sm" className="w-full justify-start">
+                    <User className="mr-1.5 h-4 w-4" /> My Profile
+                  </Button>
                 </Link>
                 <Button variant="ghost" size="sm" className="w-full justify-start text-destructive" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
                   <LogOut className="mr-1.5 h-4 w-4" /> Sign Out

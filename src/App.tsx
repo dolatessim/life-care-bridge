@@ -17,6 +17,7 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import StripeConnectReturn from "./pages/StripeConnectReturn";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import MyProfile from "./pages/MyProfile";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,14 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/services" element={<BrowseServices />} />
             <Route path="/services/:id" element={<ServiceDetail />} />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <MyProfile />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/dashboard"
               element={
