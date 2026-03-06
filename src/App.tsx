@@ -17,6 +17,7 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import StripeConnectReturn from "./pages/StripeConnectReturn";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import MyProfile from "./pages/MyProfile";
 
 const queryClient = new QueryClient();
 
