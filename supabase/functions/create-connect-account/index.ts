@@ -12,6 +12,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 405,
+    });
+  }
+
   const supabaseClient = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_ANON_KEY") ?? ""
@@ -23,17 +30,27 @@ serve(async (req) => {
   );
 
   try {
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("Missing authorization header");
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
     if (!user?.email) throw new Error("User not authenticated");
 
+    // Verify user has professional role
+    const { data: roleData } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", "professional")
+      .single();
+
+    if (!roleData) throw new Error("Only professionals can create connect accounts");
+
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
     });
 
-    // Check if professional already has a Stripe account
     const { data: profile } = await supabaseAdmin
       .from("professional_profiles")
       .select("id, stripe_account_id, stripe_onboarding_complete")
@@ -45,7 +62,6 @@ serve(async (req) => {
     let accountId = profile.stripe_account_id;
 
     if (!accountId) {
-      // Create Express connected account
       const account = await stripe.accounts.create({
         type: "express",
         email: user.email,
@@ -56,7 +72,6 @@ serve(async (req) => {
       });
       accountId = account.id;
 
-      // Save the account ID
       await supabaseAdmin
         .from("professional_profiles")
         .update({ stripe_account_id: accountId })
@@ -65,7 +80,6 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "http://localhost:3000";
 
-    // Create onboarding link
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
       refresh_url: `${origin}/stripe-connect-refresh`,
