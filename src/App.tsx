@@ -36,6 +36,14 @@ const App = () => (
             <Route path="/services" element={<BrowseServices />} />
             <Route path="/services/:id" element={<ServiceDetail />} />
             <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <MyProfile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/dashboard"
               element={
                 <ProtectedRoute allowedRoles={["client"]}>
