@@ -7,9 +7,19 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// UUID v4 regex
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 405,
+    });
   }
 
   const supabaseClient = createClient(
@@ -18,17 +28,37 @@ serve(async (req) => {
   );
 
   try {
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("Missing authorization header");
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
     if (!user?.email) throw new Error("User not authenticated");
 
-    const { serviceId, price, scheduledAt } = await req.json();
-    if (!serviceId || !price) throw new Error("Missing serviceId or price");
-    if (!scheduledAt) throw new Error("Missing scheduledAt - please select a date and time");
+    const body = await req.json();
+    const { serviceId, price, scheduledAt } = body;
 
+    // Validate serviceId is a UUID
+    if (!serviceId || typeof serviceId !== "string" || !UUID_RE.test(serviceId)) {
+      throw new Error("Invalid serviceId");
+    }
+    // Validate price is a positive number
     const totalAmount = parseFloat(price);
+    if (isNaN(totalAmount) || totalAmount <= 0 || totalAmount > 100000) {
+      throw new Error("Invalid price");
+    }
+    // Validate scheduledAt is a valid ISO date in the future
+    if (!scheduledAt || typeof scheduledAt !== "string") {
+      throw new Error("Missing scheduledAt - please select a date and time");
+    }
+    const scheduledDate = new Date(scheduledAt);
+    if (isNaN(scheduledDate.getTime())) {
+      throw new Error("Invalid scheduledAt date format");
+    }
+    if (scheduledDate <= new Date()) {
+      throw new Error("Cannot book a time in the past");
+    }
+
     const platformFee = totalAmount * 0.20;
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -40,13 +70,20 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // Get service details including duration
+    // Get service details and verify price matches
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("professional_id, duration_minutes")
+      .select("professional_id, duration_minutes, price, is_active")
       .eq("id", serviceId)
       .single();
     if (!svc) throw new Error("Service not found");
+    if (!svc.is_active) throw new Error("This service is no longer available");
+
+    // Server-side price verification - don't trust client price
+    const serverPrice = Number(svc.price);
+    if (Math.abs(serverPrice - totalAmount) > 0.01) {
+      throw new Error("Price mismatch - please refresh and try again");
+    }
 
     const { data: prof } = await supabaseAdmin
       .from("professional_profiles")
@@ -55,6 +92,16 @@ serve(async (req) => {
       .single();
     if (!prof?.stripe_account_id || !prof.stripe_onboarding_complete) {
       throw new Error("This professional has not completed payment setup yet");
+    }
+
+    // Prevent self-booking
+    const { data: profProfile } = await supabaseAdmin
+      .from("professional_profiles")
+      .select("user_id")
+      .eq("id", svc.professional_id)
+      .single();
+    if (profProfile?.user_id === user.id) {
+      throw new Error("You cannot book your own service");
     }
 
     // Check for scheduling conflicts
@@ -111,7 +158,6 @@ serve(async (req) => {
         throw new Error("The professional is not available on this day.");
       }
 
-      // Compare time portion: start_time is "HH:MM:SS"
       const reqHours = requestedStart.getUTCHours();
       const reqMinutes = requestedStart.getUTCMinutes();
       const reqTimeStr = `${String(reqHours).padStart(2, "0")}:${String(reqMinutes).padStart(2, "0")}`;
@@ -142,9 +188,9 @@ serve(async (req) => {
             currency: "usd",
             product_data: {
               name: "Health Service Booking",
-              description: `Service ID: ${serviceId}`,
+              // Don't expose service ID in product description
             },
-            unit_amount: Math.round(totalAmount * 100),
+            unit_amount: Math.round(serverPrice * 100),
           },
           quantity: 1,
         },
@@ -162,7 +208,7 @@ serve(async (req) => {
         service_id: serviceId,
         user_id: user.id,
         platform_fee: platformFee.toFixed(2),
-        base_price: totalAmount.toFixed(2),
+        base_price: serverPrice.toFixed(2),
         scheduled_at: scheduledAt,
       },
     });
@@ -172,7 +218,7 @@ serve(async (req) => {
       client_id: user.id,
       service_id: serviceId,
       professional_id: svc.professional_id,
-      total_amount: totalAmount,
+      total_amount: serverPrice,
       platform_fee: platformFee,
       payment_intent_id: session.id,
       payment_status: "pending",

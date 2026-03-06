@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import { format, subDays, subWeeks, subMonths, startOfDay, startOfWeek, startOfM
 
 const AdminDashboard = () => {
   const { role, loading: authLoading } = useAuth();
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [stats, setStats] = useState({
     users: 0, professionals: 0, services: 0, bookings: 0,
@@ -33,9 +32,7 @@ const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
 
-  useEffect(() => {
-    if (!authLoading && role !== "admin") navigate("/");
-  }, [role, authLoading, navigate]);
+  // Route protection handled by ProtectedRoute component
 
   const fetchAll = async () => {
     const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes] = await Promise.all([
