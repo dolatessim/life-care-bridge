@@ -17,7 +17,6 @@ import { format, subDays, subWeeks, subMonths, startOfDay, startOfWeek, startOfM
 
 const AdminDashboard = () => {
   const { role, loading: authLoading } = useAuth();
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [stats, setStats] = useState({
     users: 0, professionals: 0, services: 0, bookings: 0,
