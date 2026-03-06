@@ -33,9 +33,7 @@ const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
 
-  useEffect(() => {
-    if (!authLoading && role !== "admin") navigate("/");
-  }, [role, authLoading, navigate]);
+  // Route protection handled by ProtectedRoute component
 
   const fetchAll = async () => {
     const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes] = await Promise.all([
