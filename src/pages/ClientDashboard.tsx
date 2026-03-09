@@ -129,7 +129,7 @@ const ClientDashboard = () => {
     }
   };
 
-  const BookingCard = ({ b, showCancel = false }: { b: any; showCancel?: boolean }) => (
+  const BookingCard = ({ b, showCancel = false, showReview = false }: { b: any; showCancel?: boolean; showReview?: boolean }) => (
     <Card key={b.id} className="transition-shadow hover:shadow-card">
       <CardContent className="p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
