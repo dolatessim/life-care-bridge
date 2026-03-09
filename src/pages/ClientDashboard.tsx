@@ -297,7 +297,7 @@ const ClientDashboard = () => {
           </Card>
         ) : (
           <div className="space-y-3">
-            {past.map((b) => <BookingCard key={b.id} b={b} />)}
+            {past.map((b) => <BookingCard key={b.id} b={b} showReview />)}
           </div>
         )}
       </div>

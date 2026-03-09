@@ -276,6 +276,9 @@ const ServiceDetail = () => {
                 {paying ? "Processing..." : `Book & Pay $${totalPrice}`}
               </Button>
             </div>
+
+            {/* Reviews */}
+            <ReviewsList professionalId={service.professional_id} />
           </CardContent>
         </Card>
       </div>
