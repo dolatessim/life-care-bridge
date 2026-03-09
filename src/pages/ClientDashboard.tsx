@@ -39,11 +39,19 @@ const ClientDashboard = () => {
     setLoading(true);
 
     // Fetch bookings with service info
-    const { data } = await supabase
-      .from("bookings")
-      .select("*, services(name, duration_minutes, category, professional_id)")
-      .eq("client_id", user.id)
-      .order("scheduled_at", { ascending: true });
+    const [{ data }, { data: existingReviews }] = await Promise.all([
+      supabase
+        .from("bookings")
+        .select("*, services(name, duration_minutes, category, professional_id)")
+        .eq("client_id", user.id)
+        .order("scheduled_at", { ascending: true }),
+      (supabase as any)
+        .from("reviews")
+        .select("booking_id")
+        .eq("client_id", user.id),
+    ]);
+
+    const reviewedBookingIds = new Set((existingReviews as any[])?.map((r: any) => r.booking_id) || []);
 
     if (data && data.length > 0) {
       // Get professional info via public view
