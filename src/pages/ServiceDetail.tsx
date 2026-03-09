@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Clock, MapPin, Star, ArrowLeft, CalendarIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import ReviewsList from "@/components/ReviewsList";
 
 const ALL_TIME_SLOTS = [
   "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
@@ -275,6 +276,9 @@ const ServiceDetail = () => {
                 {paying ? "Processing..." : `Book & Pay $${totalPrice}`}
               </Button>
             </div>
+
+            {/* Reviews */}
+            <ReviewsList professionalId={service.professional_id} />
           </CardContent>
         </Card>
       </div>

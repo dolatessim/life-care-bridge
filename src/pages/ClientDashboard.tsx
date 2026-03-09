@@ -4,7 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, MapPin, User, AlertTriangle } from "lucide-react";
+import { Calendar, Clock, MapPin, User, AlertTriangle, Star } from "lucide-react";
+import ReviewForm from "@/components/ReviewForm";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { format, isAfter, isBefore } from "date-fns";
@@ -38,11 +39,19 @@ const ClientDashboard = () => {
     setLoading(true);
 
     // Fetch bookings with service info
-    const { data } = await supabase
-      .from("bookings")
-      .select("*, services(name, duration_minutes, category, professional_id)")
-      .eq("client_id", user.id)
-      .order("scheduled_at", { ascending: true });
+    const [{ data }, { data: existingReviews }] = await Promise.all([
+      supabase
+        .from("bookings")
+        .select("*, services(name, duration_minutes, category, professional_id)")
+        .eq("client_id", user.id)
+        .order("scheduled_at", { ascending: true }),
+      (supabase as any)
+        .from("reviews")
+        .select("booking_id")
+        .eq("client_id", user.id),
+    ]);
+
+    const reviewedBookingIds = new Set((existingReviews as any[])?.map((r: any) => r.booking_id) || []);
 
     if (data && data.length > 0) {
       // Get professional info via public view
@@ -70,6 +79,7 @@ const ClientDashboard = () => {
           professional_name: nameMap.get(prof.user_id) || "Professional",
           professional_title: prof.title || "",
           professional_location: prof.location || "",
+          has_review: reviewedBookingIds.has(b.id),
         };
       });
 
@@ -119,7 +129,7 @@ const ClientDashboard = () => {
     }
   };
 
-  const BookingCard = ({ b, showCancel = false }: { b: any; showCancel?: boolean }) => (
+  const BookingCard = ({ b, showCancel = false, showReview = false }: { b: any; showCancel?: boolean; showReview?: boolean }) => (
     <Card key={b.id} className="transition-shadow hover:shadow-card">
       <CardContent className="p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -186,6 +196,19 @@ const ClientDashboard = () => {
             )}
           </div>
         </div>
+        {showReview && b.status === "completed" && !b.has_review && user && (
+          <ReviewForm
+            bookingId={b.id}
+            professionalId={b.professional_id}
+            clientId={user.id}
+            onReviewSubmitted={fetchBookings}
+          />
+        )}
+        {b.has_review && b.status === "completed" && (
+          <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" /> Review submitted
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -274,7 +297,7 @@ const ClientDashboard = () => {
           </Card>
         ) : (
           <div className="space-y-3">
-            {past.map((b) => <BookingCard key={b.id} b={b} />)}
+            {past.map((b) => <BookingCard key={b.id} b={b} showReview />)}
           </div>
         )}
       </div>
