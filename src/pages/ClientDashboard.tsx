@@ -196,6 +196,19 @@ const ClientDashboard = () => {
             )}
           </div>
         </div>
+        {showReview && b.status === "completed" && !b.has_review && user && (
+          <ReviewForm
+            bookingId={b.id}
+            professionalId={b.professional_id}
+            clientId={user.id}
+            onReviewSubmitted={fetchBookings}
+          />
+        )}
+        {b.has_review && b.status === "completed" && (
+          <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" /> Review submitted
+          </div>
+        )}
       </CardContent>
     </Card>
   );
