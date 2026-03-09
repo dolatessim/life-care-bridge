@@ -79,6 +79,7 @@ const ClientDashboard = () => {
           professional_name: nameMap.get(prof.user_id) || "Professional",
           professional_title: prof.title || "",
           professional_location: prof.location || "",
+          has_review: reviewedBookingIds.has(b.id),
         };
       });
 
