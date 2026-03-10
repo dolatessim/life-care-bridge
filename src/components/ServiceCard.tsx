@@ -29,6 +29,8 @@ const ServiceCard = ({
   professionalName,
   professionalTitle,
   location,
+  isFavorite,
+  onToggleFavorite,
 }: ServiceCardProps) => {
   return (
     <Card className="group overflow-hidden border transition-all duration-300 hover:shadow-elevated hover:-translate-y-1">
