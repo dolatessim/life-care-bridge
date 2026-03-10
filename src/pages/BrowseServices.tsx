@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useFavorites } from "@/hooks/useFavorites";
 import ServiceCard from "@/components/ServiceCard";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
@@ -29,6 +30,7 @@ const BrowseServices = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
+  const { favoriteIds, toggleFavorite } = useFavorites();
 
   useEffect(() => {
     const fetchServices = async () => {
@@ -144,6 +146,8 @@ const BrowseServices = () => {
                 professionalName={s.professional_profiles?.profiles?.full_name || "Professional"}
                 professionalTitle={s.professional_profiles?.title || ""}
                 location={s.professional_profiles?.location || ""}
+                isFavorite={favoriteIds.has(s.id)}
+                onToggleFavorite={() => toggleFavorite(s.id)}
               />
             ))}
           </div>

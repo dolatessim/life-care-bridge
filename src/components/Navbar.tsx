@@ -64,6 +64,9 @@ const Navbar = () => {
                   <DropdownMenuItem onClick={() => navigate("/profile")}>
                     <User className="mr-2 h-4 w-4" /> My Profile
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/favorites")}>
+                    <Heart className="mr-2 h-4 w-4" /> My Favorites
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
                     Dashboard
                   </DropdownMenuItem>
@@ -108,6 +111,11 @@ const Navbar = () => {
                 <Link to="/profile" onClick={() => setMobileOpen(false)}>
                   <Button variant="ghost" size="sm" className="w-full justify-start">
                     <User className="mr-1.5 h-4 w-4" /> My Profile
+                  </Button>
+                </Link>
+                <Link to="/favorites" onClick={() => setMobileOpen(false)}>
+                  <Button variant="ghost" size="sm" className="w-full justify-start">
+                    <Heart className="mr-1.5 h-4 w-4" /> My Favorites
                   </Button>
                 </Link>
                 <Button variant="ghost" size="sm" className="w-full justify-start text-destructive" onClick={() => { handleSignOut(); setMobileOpen(false); }}>

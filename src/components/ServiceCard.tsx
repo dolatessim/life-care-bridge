@@ -3,6 +3,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
+import FavoriteButton from "@/components/FavoriteButton";
 
 interface ServiceCardProps {
   id: string;
@@ -14,6 +15,8 @@ interface ServiceCardProps {
   professionalName: string;
   professionalTitle: string;
   location: string;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
 }
 
 const ServiceCard = ({
@@ -26,13 +29,18 @@ const ServiceCard = ({
   professionalName,
   professionalTitle,
   location,
+  isFavorite,
+  onToggleFavorite,
 }: ServiceCardProps) => {
   return (
     <Card className="group overflow-hidden border transition-all duration-300 hover:shadow-elevated hover:-translate-y-1">
       <CardContent className="p-6">
         <div className="mb-4 flex items-start justify-between">
           <Badge variant="secondary" className="rounded-lg text-xs font-medium">{category}</Badge>
-          <div className="text-right">
+          <div className="flex items-center gap-1">
+            {onToggleFavorite && (
+              <FavoriteButton isFavorite={!!isFavorite} onToggle={onToggleFavorite} />
+            )}
             <span className="text-2xl font-bold text-foreground">${price}</span>
           </div>
         </div>
