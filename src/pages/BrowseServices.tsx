@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useFavorites } from "@/hooks/useFavorites";
 import ServiceCard from "@/components/ServiceCard";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
