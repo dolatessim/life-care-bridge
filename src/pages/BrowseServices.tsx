@@ -30,6 +30,7 @@ const BrowseServices = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
+  const { favoriteIds, toggleFavorite } = useFavorites();
 
   useEffect(() => {
     const fetchServices = async () => {
