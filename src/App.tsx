@@ -51,6 +51,7 @@ const App = () => (
                   <Favorites />
                 </ProtectedRoute>
               }
+            />
             <Route
               path="/dashboard"
               element={

@@ -113,6 +113,11 @@ const Navbar = () => {
                     <User className="mr-1.5 h-4 w-4" /> My Profile
                   </Button>
                 </Link>
+                <Link to="/favorites" onClick={() => setMobileOpen(false)}>
+                  <Button variant="ghost" size="sm" className="w-full justify-start">
+                    <Heart className="mr-1.5 h-4 w-4" /> My Favorites
+                  </Button>
+                </Link>
                 <Button variant="ghost" size="sm" className="w-full justify-start text-destructive" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
                   <LogOut className="mr-1.5 h-4 w-4" /> Sign Out
                 </Button>
