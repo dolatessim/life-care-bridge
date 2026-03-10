@@ -64,6 +64,9 @@ const Navbar = () => {
                   <DropdownMenuItem onClick={() => navigate("/profile")}>
                     <User className="mr-2 h-4 w-4" /> My Profile
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/favorites")}>
+                    <Heart className="mr-2 h-4 w-4" /> My Favorites
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
                     Dashboard
                   </DropdownMenuItem>
