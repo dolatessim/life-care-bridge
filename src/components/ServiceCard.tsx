@@ -37,7 +37,10 @@ const ServiceCard = ({
       <CardContent className="p-6">
         <div className="mb-4 flex items-start justify-between">
           <Badge variant="secondary" className="rounded-lg text-xs font-medium">{category}</Badge>
-          <div className="text-right">
+          <div className="flex items-center gap-1">
+            {onToggleFavorite && (
+              <FavoriteButton isFavorite={!!isFavorite} onToggle={onToggleFavorite} />
+            )}
             <span className="text-2xl font-bold text-foreground">${price}</span>
           </div>
         </div>
