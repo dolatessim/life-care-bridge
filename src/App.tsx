@@ -45,6 +45,13 @@ const App = () => (
               }
             />
             <Route
+              path="/favorites"
+              element={
+                <ProtectedRoute>
+                  <Favorites />
+                </ProtectedRoute>
+              }
+            <Route
               path="/dashboard"
               element={
                 <ProtectedRoute allowedRoles={["client"]}>
