@@ -148,7 +148,7 @@ const BrowseServices = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="mb-6 flex flex-wrap gap-2">
+        <div className="mb-10 flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
@@ -162,7 +162,6 @@ const BrowseServices = () => {
                 {cat}
               </button>
             ))}
-          </div>
         </div>
 
         {loading ? (
