@@ -15,6 +15,8 @@ interface ServiceCardProps {
   professionalName: string;
   professionalTitle: string;
   location: string;
+  avgRating?: number;
+  reviewCount?: number;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
 }
@@ -29,6 +31,8 @@ const ServiceCard = ({
   professionalName,
   professionalTitle,
   location,
+  avgRating,
+  reviewCount,
   isFavorite,
   onToggleFavorite,
 }: ServiceCardProps) => {
@@ -55,6 +59,12 @@ const ServiceCard = ({
             {professionalTitle && <span className="text-muted-foreground">· {professionalTitle}</span>}
           </div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            {avgRating != null && reviewCount != null && reviewCount > 0 && (
+              <span className="flex items-center gap-1.5">
+                <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
+                {avgRating.toFixed(1)} ({reviewCount})
+              </span>
+            )}
             <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {durationMinutes} min</span>
             {location && <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {location}</span>}
           </div>
