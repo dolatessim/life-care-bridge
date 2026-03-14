@@ -98,12 +98,22 @@ const BrowseServices = () => {
     fetchServices();
   }, []);
 
-  const filtered = services.filter((s) => {
-    const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.description?.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = activeCategory === "all" || s.category.toLowerCase() === activeCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filtered = services
+    .filter((s) => {
+      const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
+        s.description?.toLowerCase().includes(search.toLowerCase());
+      const matchesCategory = activeCategory === "all" || s.category.toLowerCase() === activeCategory;
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => {
+      switch (sortBy) {
+        case "rating": return (b.avgRating ?? 0) - (a.avgRating ?? 0);
+        case "price-low": return a.price - b.price;
+        case "price-high": return b.price - a.price;
+        case "reviews": return (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
+        default: return 0;
+      }
+    });
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-background">
