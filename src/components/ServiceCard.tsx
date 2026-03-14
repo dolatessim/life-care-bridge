@@ -15,6 +15,8 @@ interface ServiceCardProps {
   professionalName: string;
   professionalTitle: string;
   location: string;
+  avgRating?: number;
+  reviewCount?: number;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
 }
