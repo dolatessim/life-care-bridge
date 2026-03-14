@@ -13,12 +13,15 @@ interface ServiceRow {
   price: number;
   duration_minutes: number;
   category: string;
+  professional_id: string;
   professional_profiles: {
     title: string;
     location: string;
     user_id: string;
     profiles?: { full_name: string } | null;
   };
+  avgRating?: number;
+  reviewCount?: number;
 }
 
 const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers"];
