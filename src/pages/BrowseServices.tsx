@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useFavorites } from "@/hooks/useFavorites";
 import ServiceCard from "@/components/ServiceCard";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Search, ArrowUpDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface ServiceRow {
   id: string;
@@ -33,6 +34,7 @@ const BrowseServices = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
+  const [sortBy, setSortBy] = useState("default");
   const { favoriteIds, toggleFavorite } = useFavorites();
 
   useEffect(() => {
@@ -96,12 +98,22 @@ const BrowseServices = () => {
     fetchServices();
   }, []);
 
-  const filtered = services.filter((s) => {
-    const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.description?.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = activeCategory === "all" || s.category.toLowerCase() === activeCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filtered = services
+    .filter((s) => {
+      const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
+        s.description?.toLowerCase().includes(search.toLowerCase());
+      const matchesCategory = activeCategory === "all" || s.category.toLowerCase() === activeCategory;
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => {
+      switch (sortBy) {
+        case "rating": return (b.avgRating ?? 0) - (a.avgRating ?? 0);
+        case "price-low": return a.price - b.price;
+        case "price-high": return b.price - a.price;
+        case "reviews": return (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
+        default: return 0;
+      }
+    });
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-background">
@@ -122,7 +134,21 @@ const BrowseServices = () => {
               className="pl-10"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[180px] shrink-0">
+              <ArrowUpDown className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">Default</SelectItem>
+              <SelectItem value="rating">Highest Rated</SelectItem>
+              <SelectItem value="reviews">Most Reviews</SelectItem>
+              <SelectItem value="price-low">Price: Low → High</SelectItem>
+              <SelectItem value="price-high">Price: High → Low</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="mb-10 flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
@@ -136,7 +162,6 @@ const BrowseServices = () => {
                 {cat}
               </button>
             ))}
-          </div>
         </div>
 
         {loading ? (
