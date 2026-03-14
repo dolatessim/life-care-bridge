@@ -134,7 +134,21 @@ const BrowseServices = () => {
               className="pl-10"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[180px] shrink-0">
+              <ArrowUpDown className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">Default</SelectItem>
+              <SelectItem value="rating">Highest Rated</SelectItem>
+              <SelectItem value="reviews">Most Reviews</SelectItem>
+              <SelectItem value="price-low">Price: Low → High</SelectItem>
+              <SelectItem value="price-high">Price: High → Low</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="mb-6 flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
