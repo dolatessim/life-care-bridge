@@ -62,9 +62,21 @@ const BrowseServices = () => {
 
         const profileMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
 
+        // Fetch ratings for all professionals
+        const ratingPromises = profIds.map((pid: string) =>
+          supabase.rpc("get_professional_avg_rating", { prof_id: pid })
+        );
+        const ratingResults = await Promise.all(ratingPromises);
+        const ratingMap = new Map<string, { avg_rating: number; review_count: number }>();
+        profIds.forEach((pid: string, i: number) => {
+          const r = ratingResults[i]?.data?.[0];
+          if (r) ratingMap.set(pid, r);
+        });
+
         setServices(
           (data as any[]).map((s: any) => {
             const prof = profMap.get(s.professional_id) || {};
+            const rating = ratingMap.get(s.professional_id);
             return {
               ...s,
               professional_profiles: {
@@ -73,6 +85,8 @@ const BrowseServices = () => {
                 user_id: prof.user_id || "",
                 profiles: { full_name: profileMap.get(prof.user_id) || "Professional" },
               },
+              avgRating: rating?.avg_rating ?? 0,
+              reviewCount: rating?.review_count ?? 0,
             };
           })
         );
