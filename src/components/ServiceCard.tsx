@@ -31,6 +31,8 @@ const ServiceCard = ({
   professionalName,
   professionalTitle,
   location,
+  avgRating,
+  reviewCount,
   isFavorite,
   onToggleFavorite,
 }: ServiceCardProps) => {
