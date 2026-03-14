@@ -163,6 +163,8 @@ const BrowseServices = () => {
                 professionalName={s.professional_profiles?.profiles?.full_name || "Professional"}
                 professionalTitle={s.professional_profiles?.title || ""}
                 location={s.professional_profiles?.location || ""}
+                avgRating={s.avgRating}
+                reviewCount={s.reviewCount}
                 isFavorite={favoriteIds.has(s.id)}
                 onToggleFavorite={() => toggleFavorite(s.id)}
               />
