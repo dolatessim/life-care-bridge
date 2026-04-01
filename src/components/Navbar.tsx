@@ -4,12 +4,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Heart, LogOut, Menu, X, User } from "lucide-react";
 import { useState } from "react";
 import NotificationBell from "@/components/NotificationBell";
+import DarkModeToggle from "@/components/DarkModeToggle";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 const Navbar = () => {
@@ -17,10 +15,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
+  const handleSignOut = async () => { await signOut(); navigate("/"); };
 
   const getDashboardLink = () => {
     if (role === "admin") return "/admin";
@@ -38,19 +33,15 @@ const Navbar = () => {
           <span className="text-lg font-bold font-display text-foreground">HealthConnect</span>
         </Link>
 
-        {/* Desktop */}
         <div className="hidden items-center gap-1 md:flex">
           <Link to="/services">
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-              Browse Services
-            </Button>
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Browse Services</Button>
           </Link>
+          <DarkModeToggle />
           {user ? (
             <>
               <Link to={getDashboardLink()}>
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-                  Dashboard
-                </Button>
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Dashboard</Button>
               </Link>
               <NotificationBell />
               <div className="ml-2 h-5 w-px bg-border" />
@@ -61,15 +52,9 @@ const Navbar = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem onClick={() => navigate("/profile")}>
-                    <User className="mr-2 h-4 w-4" /> My Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate("/favorites")}>
-                    <Heart className="mr-2 h-4 w-4" /> My Favorites
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
-                    Dashboard
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/profile")}><User className="mr-2 h-4 w-4" /> My Profile</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/favorites")}><Heart className="mr-2 h-4 w-4" /> My Favorites</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>Dashboard</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
                     <LogOut className="mr-2 h-4 w-4" /> Sign Out
@@ -80,23 +65,20 @@ const Navbar = () => {
           ) : (
             <>
               <div className="ml-2 h-5 w-px bg-border" />
-              <Link to="/auth?mode=login" className="ml-2">
-                <Button variant="ghost" size="sm">Sign In</Button>
-              </Link>
-              <Link to="/auth?mode=signup">
-                <Button size="sm" className="ml-1 font-semibold">Get Started</Button>
-              </Link>
+              <Link to="/auth?mode=login" className="ml-2"><Button variant="ghost" size="sm">Sign In</Button></Link>
+              <Link to="/auth?mode=signup"><Button size="sm" className="ml-1 font-semibold">Get Started</Button></Link>
             </>
           )}
         </div>
 
-        {/* Mobile toggle */}
-        <button className="rounded-lg p-2 hover:bg-muted md:hidden" onClick={() => setMobileOpen(!mobileOpen)}>
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          <DarkModeToggle />
+          <button className="rounded-lg p-2 hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile menu */}
       {mobileOpen && (
         <div className="border-t bg-background p-4 md:hidden animate-fade-in" style={{ animationDuration: "0.2s" }}>
           <div className="flex flex-col gap-1">
@@ -109,14 +91,10 @@ const Navbar = () => {
                   <Button variant="ghost" size="sm" className="w-full justify-start">Dashboard</Button>
                 </Link>
                 <Link to="/profile" onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full justify-start">
-                    <User className="mr-1.5 h-4 w-4" /> My Profile
-                  </Button>
+                  <Button variant="ghost" size="sm" className="w-full justify-start"><User className="mr-1.5 h-4 w-4" /> My Profile</Button>
                 </Link>
                 <Link to="/favorites" onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full justify-start">
-                    <Heart className="mr-1.5 h-4 w-4" /> My Favorites
-                  </Button>
+                  <Button variant="ghost" size="sm" className="w-full justify-start"><Heart className="mr-1.5 h-4 w-4" /> My Favorites</Button>
                 </Link>
                 <Button variant="ghost" size="sm" className="w-full justify-start text-destructive" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
                   <LogOut className="mr-1.5 h-4 w-4" /> Sign Out
