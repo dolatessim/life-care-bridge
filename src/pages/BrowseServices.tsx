@@ -6,6 +6,9 @@ import ServiceCard from "@/components/ServiceCard";
 import { Input } from "@/components/ui/input";
 import { Search, ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+
+const PAGE_SIZE = 9;
 
 interface ServiceRow {
   id: string;
