@@ -12,6 +12,7 @@ import BrowseServices from "./pages/BrowseServices";
 import ServiceDetail from "./pages/ServiceDetail";
 import ClientDashboard from "./pages/ClientDashboard";
 import ProfessionalDashboard from "./pages/ProfessionalDashboard";
+import ProfessionalProfile from "./pages/ProfessionalProfile";
 import AdminDashboard from "./pages/AdminDashboard";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import StripeConnectReturn from "./pages/StripeConnectReturn";
@@ -19,6 +20,8 @@ import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
 import MyProfile from "./pages/MyProfile";
 import Favorites from "./pages/Favorites";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
 
 const queryClient = new QueryClient();
 
@@ -36,70 +39,17 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/services" element={<BrowseServices />} />
             <Route path="/services/:id" element={<ServiceDetail />} />
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <MyProfile />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/favorites"
-              element={
-                <ProtectedRoute>
-                  <Favorites />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute allowedRoles={["client"]}>
-                  <ClientDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/professional"
-              element={
-                <ProtectedRoute allowedRoles={["professional"]}>
-                  <ProfessionalDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={["admin"]}>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/payment-success"
-              element={
-                <ProtectedRoute>
-                  <PaymentSuccess />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/stripe-connect-return"
-              element={
-                <ProtectedRoute allowedRoles={["professional"]}>
-                  <StripeConnectReturn />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/stripe-connect-refresh"
-              element={
-                <ProtectedRoute allowedRoles={["professional"]}>
-                  <StripeConnectReturn />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/professional/:id" element={<ProfessionalProfile />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/profile" element={<ProtectedRoute><MyProfile /></ProtectedRoute>} />
+            <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute allowedRoles={["client"]}><ClientDashboard /></ProtectedRoute>} />
+            <Route path="/professional" element={<ProtectedRoute allowedRoles={["professional"]}><ProfessionalDashboard /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
+            <Route path="/stripe-connect-return" element={<ProtectedRoute allowedRoles={["professional"]}><StripeConnectReturn /></ProtectedRoute>} />
+            <Route path="/stripe-connect-refresh" element={<ProtectedRoute allowedRoles={["professional"]}><StripeConnectReturn /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
