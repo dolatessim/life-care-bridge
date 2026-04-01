@@ -143,7 +143,11 @@ const Index = () => {
               </div>
               <span className="font-display font-bold text-lg">HealthConnect</span>
             </div>
-            <p className="text-sm text-muted-foreground">© 2026 HealthConnect. All rights reserved.</p>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+              <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
+              <span>© 2026 HealthConnect</span>
+            </div>
           </div>
         </div>
       </footer>
