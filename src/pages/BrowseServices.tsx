@@ -175,26 +175,37 @@ const BrowseServices = () => {
             <p className="text-lg text-muted-foreground">No services found. Check back soon!</p>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((s) => (
-              <ServiceCard
-                key={s.id}
-                id={s.id}
-                name={s.name}
-                description={s.description || ""}
-                price={Number(s.price)}
-                durationMinutes={s.duration_minutes}
-                category={s.category}
-                professionalName={s.professional_profiles?.profiles?.full_name || "Professional"}
-                professionalTitle={s.professional_profiles?.title || ""}
-                location={s.professional_profiles?.location || ""}
-                avgRating={s.avgRating}
-                reviewCount={s.reviewCount}
-                isFavorite={favoriteIds.has(s.id)}
-                onToggleFavorite={() => toggleFavorite(s.id)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((s) => (
+                <ServiceCard
+                  key={s.id}
+                  id={s.id}
+                  name={s.name}
+                  description={s.description || ""}
+                  price={Number(s.price)}
+                  durationMinutes={s.duration_minutes}
+                  category={s.category}
+                  professionalName={s.professional_profiles?.profiles?.full_name || "Professional"}
+                  professionalTitle={s.professional_profiles?.title || ""}
+                  location={s.professional_profiles?.location || ""}
+                  avgRating={s.avgRating}
+                  reviewCount={s.reviewCount}
+                  isFavorite={favoriteIds.has(s.id)}
+                  onToggleFavorite={() => toggleFavorite(s.id)}
+                />
+              ))}
+            </div>
+            {Math.ceil(filtered.length / PAGE_SIZE) > 1 && (
+              <div className="mt-8 flex items-center justify-center gap-2">
+                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button>
+                <span className="text-sm text-muted-foreground">
+                  Page {page + 1} of {Math.ceil(filtered.length / PAGE_SIZE)}
+                </span>
+                <Button variant="outline" size="sm" disabled={page >= Math.ceil(filtered.length / PAGE_SIZE) - 1} onClick={() => setPage(p => p + 1)}>Next</Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
