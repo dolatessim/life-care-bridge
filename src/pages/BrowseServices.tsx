@@ -38,6 +38,7 @@ const BrowseServices = () => {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
   const [sortBy, setSortBy] = useState("default");
+  const [page, setPage] = useState(0);
   const { favoriteIds, toggleFavorite } = useFavorites();
 
   useEffect(() => {
