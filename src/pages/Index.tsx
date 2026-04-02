@@ -4,11 +4,11 @@ import { Heart, Shield, Users, ArrowRight, Stethoscope, Brain, Apple, Dumbbell, 
 import heroImage from "@/assets/hero-health.jpg";
 
 const categories = [
-  { icon: Stethoscope, label: "Doctors", desc: "General & specialist physicians", color: "bg-blue-500/10 text-blue-600" },
-  { icon: Brain, label: "Psychologists", desc: "Mental health & therapy", color: "bg-purple-500/10 text-purple-600" },
-  { icon: Apple, label: "Nutritionists", desc: "Diet & wellness plans", color: "bg-green-500/10 text-green-600" },
-  { icon: Heart, label: "Physiotherapy", desc: "Recovery & rehabilitation", color: "bg-rose-500/10 text-rose-600" },
-  { icon: Dumbbell, label: "Personal Trainers", desc: "Fitness & strength coaching", color: "bg-amber-500/10 text-amber-600" },
+  { icon: Stethoscope, label: "Doctors", desc: "General & specialist physicians", color: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  { icon: Brain, label: "Psychologists", desc: "Mental health & therapy", color: "bg-purple-500/10 text-purple-600 dark:text-purple-400" },
+  { icon: Apple, label: "Nutritionists", desc: "Diet & wellness plans", color: "bg-green-500/10 text-green-600 dark:text-green-400" },
+  { icon: Heart, label: "Physiotherapy", desc: "Recovery & rehabilitation", color: "bg-rose-500/10 text-rose-600 dark:text-rose-400" },
+  { icon: Dumbbell, label: "Personal Trainers", desc: "Fitness & strength coaching", color: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
 ];
 
 const stats = [
