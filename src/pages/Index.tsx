@@ -24,7 +24,7 @@ const Index = () => {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroImage} alt="Health professionals" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-br from-foreground/95 via-foreground/80 to-foreground/60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[hsl(224,30%,12%)]/95 via-[hsl(224,30%,12%)]/80 to-[hsl(245,58%,51%)]/60" />
         </div>
         <div className="container relative mx-auto px-4 py-24 md:py-36 lg:py-44">
           <div className="max-w-2xl">
