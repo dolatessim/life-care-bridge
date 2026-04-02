@@ -1,5 +1,5 @@
 import { Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useEffect, useState } from "react";
 
 const DarkModeToggle = () => {
@@ -33,9 +33,16 @@ const DarkModeToggle = () => {
   }, []);
 
   return (
-    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDark(!dark)} aria-label="Toggle dark mode">
-      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-    </Button>
+    <div className="flex items-center gap-1.5">
+      <Sun className="h-3.5 w-3.5 text-muted-foreground" />
+      <Switch
+        checked={dark}
+        onCheckedChange={setDark}
+        aria-label="Toggle dark mode"
+        className="data-[state=checked]:bg-primary"
+      />
+      <Moon className="h-3.5 w-3.5 text-muted-foreground" />
+    </div>
   );
 };
 
