@@ -631,6 +631,11 @@ const ProfessionalDashboard = () => {
           </div>
         )}
 
+        {/* Analytics */}
+        <div className="mb-10">
+          <ProfessionalAnalytics bookings={bookings} services={services} />
+        </div>
+
         {/* Recent Bookings List */}
         <h2 className="mb-4 text-xl font-semibold font-serif">All Bookings</h2>
         {bookings.length === 0 ? (
