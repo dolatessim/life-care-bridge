@@ -12,6 +12,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban, Settings, Check, X } from "lucide-react";
+import ProfessionalAnalytics from "@/components/ProfessionalAnalytics";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
 
@@ -629,6 +630,11 @@ const ProfessionalDashboard = () => {
             ))}
           </div>
         )}
+
+        {/* Analytics */}
+        <div className="mb-10">
+          <ProfessionalAnalytics bookings={bookings} services={services} />
+        </div>
 
         {/* Recent Bookings List */}
         <h2 className="mb-4 text-xl font-semibold font-serif">All Bookings</h2>
