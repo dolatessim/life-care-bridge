@@ -74,6 +74,7 @@ const AdminDashboard = () => {
     setProfessionals(allProfs);
     setServices(allServices);
     setAllRoles(roles);
+    setAuditLog(auditRes.data || []);
     setLoading(false);
   };
 
