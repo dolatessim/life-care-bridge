@@ -28,6 +28,7 @@ const AdminDashboard = () => {
   const [professionals, setProfessionals] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [allRoles, setAllRoles] = useState<any[]>([]);
+  const [auditLog, setAuditLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
