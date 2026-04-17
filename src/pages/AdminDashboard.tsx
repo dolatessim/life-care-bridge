@@ -36,12 +36,13 @@ const AdminDashboard = () => {
   // Route protection handled by ProtectedRoute component
 
   const fetchAll = async () => {
-    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes] = await Promise.all([
+    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes, auditRes] = await Promise.all([
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("professional_profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("services").select("*, professional_profiles(title, user_id)").order("created_at", { ascending: false }),
       supabase.from("bookings").select("*, services(name, price, category)").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
+      supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(200),
     ]);
 
     const allUsers = profilesRes.data || [];
