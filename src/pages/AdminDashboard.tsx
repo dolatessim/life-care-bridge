@@ -597,12 +597,27 @@ const AdminDashboard = () => {
                               {target?.full_name || <span className="text-muted-foreground">{entry.target_user_id?.slice(0, 8) || "—"}</span>}
                             </TableCell>
                             <TableCell className="text-sm">
-                              {oldRole && newRole ? (
-                                <span><Badge variant="secondary" className="text-[10px]">{oldRole}</Badge> → <Badge className="text-[10px]">{newRole}</Badge></span>
-                              ) : newRole ? (
-                                <Badge className="text-[10px]">{newRole}</Badge>
-                              ) : oldRole ? (
-                                <Badge variant="secondary" className="text-[10px]">removed: {oldRole}</Badge>
+                              {entry.target_table === 'user_roles' && (oldRole || newRole) ? (
+                                oldRole && newRole ? (
+                                  <span><Badge variant="secondary" className="text-[10px]">{oldRole}</Badge> → <Badge className="text-[10px]">{newRole}</Badge></span>
+                                ) : newRole ? (
+                                  <Badge className="text-[10px]">{newRole}</Badge>
+                                ) : (
+                                  <Badge variant="secondary" className="text-[10px]">removed: {oldRole}</Badge>
+                                )
+                              ) : entry.action === 'professional_verified' || entry.action === 'professional_unverified' ? (
+                                <span className="text-muted-foreground">
+                                  {entry.new_value?.title ? <span className="font-medium text-foreground">{entry.new_value.title}: </span> : null}
+                                  <Badge variant={entry.action === 'professional_verified' ? 'default' : 'secondary'} className="text-[10px]">
+                                    {entry.action === 'professional_verified' ? 'verified' : 'unverified'}
+                                  </Badge>
+                                </span>
+                              ) : entry.action === 'service_deleted' ? (
+                                <span className="text-muted-foreground">
+                                  <span className="font-medium text-foreground">{entry.old_value?.name || '—'}</span>
+                                  {entry.old_value?.price != null && <> • ${Number(entry.old_value.price).toFixed(2)}</>}
+                                  {entry.old_value?.category && <> • {entry.old_value.category}</>}
+                                </span>
                               ) : "—"}
                             </TableCell>
                           </TableRow>
