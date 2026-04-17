@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle } from "lucide-react";
+import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 import { format, subDays, subWeeks, subMonths, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
@@ -28,6 +28,7 @@ const AdminDashboard = () => {
   const [professionals, setProfessionals] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [allRoles, setAllRoles] = useState<any[]>([]);
+  const [auditLog, setAuditLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
@@ -35,12 +36,13 @@ const AdminDashboard = () => {
   // Route protection handled by ProtectedRoute component
 
   const fetchAll = async () => {
-    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes] = await Promise.all([
+    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes, auditRes] = await Promise.all([
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("professional_profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("services").select("*, professional_profiles(title, user_id)").order("created_at", { ascending: false }),
       supabase.from("bookings").select("*, services(name, price, category)").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
+      supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(200),
     ]);
 
     const allUsers = profilesRes.data || [];
@@ -72,6 +74,7 @@ const AdminDashboard = () => {
     setProfessionals(allProfs);
     setServices(allServices);
     setAllRoles(roles);
+    setAuditLog(auditRes.data || []);
     setLoading(false);
   };
 
@@ -302,11 +305,12 @@ const AdminDashboard = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="transactions" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="transactions">Transactions</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="professionals">Professionals</TabsTrigger>
             <TabsTrigger value="services">Services</TabsTrigger>
+            <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
 
           {/* Transactions Tab */}
@@ -519,6 +523,91 @@ const AdminDashboard = () => {
                           <TableCell className="text-sm text-muted-foreground">{new Date(s.created_at).toLocaleDateString()}</TableCell>
                         </TableRow>
                       ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Audit Log Tab */}
+          <TabsContent value="audit">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <FileClock className="h-5 w-5" /> Admin Audit Log
+                    </CardTitle>
+                    <CardDescription>
+                      Automatic record of role changes ({auditLog.length} entries)
+                    </CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportCSV(
+                      auditLog.map(a => ({
+                        when: a.created_at,
+                        action: a.action,
+                        actor_id: a.actor_id,
+                        target_user_id: a.target_user_id,
+                        old: a.old_value ? JSON.stringify(a.old_value) : "",
+                        new: a.new_value ? JSON.stringify(a.new_value) : "",
+                      })),
+                      "audit-log"
+                    )}
+                  >
+                    <Download className="mr-1 h-4 w-4" /> Export
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {auditLog.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No audit entries yet.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>When</TableHead>
+                        <TableHead>Action</TableHead>
+                        <TableHead>Actor</TableHead>
+                        <TableHead>Target user</TableHead>
+                        <TableHead>Change</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {auditLog.map((entry: any) => {
+                        const actor = users.find((u: any) => u.user_id === entry.actor_id);
+                        const target = users.find((u: any) => u.user_id === entry.target_user_id);
+                        const oldRole = entry.old_value?.role;
+                        const newRole = entry.new_value?.role;
+                        return (
+                          <TableRow key={entry.id}>
+                            <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                              {new Date(entry.created_at).toLocaleString()}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-[10px]">{entry.action}</Badge>
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {actor?.full_name || <span className="text-muted-foreground">{entry.actor_id?.slice(0, 8) || "system"}</span>}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {target?.full_name || <span className="text-muted-foreground">{entry.target_user_id?.slice(0, 8) || "—"}</span>}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {oldRole && newRole ? (
+                                <span><Badge variant="secondary" className="text-[10px]">{oldRole}</Badge> → <Badge className="text-[10px]">{newRole}</Badge></span>
+                              ) : newRole ? (
+                                <Badge className="text-[10px]">{newRole}</Badge>
+                              ) : oldRole ? (
+                                <Badge variant="secondary" className="text-[10px]">removed: {oldRole}</Badge>
+                              ) : "—"}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 )}
