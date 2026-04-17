@@ -529,6 +529,91 @@ const AdminDashboard = () => {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {/* Audit Log Tab */}
+          <TabsContent value="audit">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <FileClock className="h-5 w-5" /> Admin Audit Log
+                    </CardTitle>
+                    <CardDescription>
+                      Automatic record of role changes ({auditLog.length} entries)
+                    </CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportCSV(
+                      auditLog.map(a => ({
+                        when: a.created_at,
+                        action: a.action,
+                        actor_id: a.actor_id,
+                        target_user_id: a.target_user_id,
+                        old: a.old_value ? JSON.stringify(a.old_value) : "",
+                        new: a.new_value ? JSON.stringify(a.new_value) : "",
+                      })),
+                      "audit-log"
+                    )}
+                  >
+                    <Download className="mr-1 h-4 w-4" /> Export
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {auditLog.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No audit entries yet.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>When</TableHead>
+                        <TableHead>Action</TableHead>
+                        <TableHead>Actor</TableHead>
+                        <TableHead>Target user</TableHead>
+                        <TableHead>Change</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {auditLog.map((entry: any) => {
+                        const actor = users.find((u: any) => u.user_id === entry.actor_id);
+                        const target = users.find((u: any) => u.user_id === entry.target_user_id);
+                        const oldRole = entry.old_value?.role;
+                        const newRole = entry.new_value?.role;
+                        return (
+                          <TableRow key={entry.id}>
+                            <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                              {new Date(entry.created_at).toLocaleString()}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-[10px]">{entry.action}</Badge>
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {actor?.full_name || <span className="text-muted-foreground">{entry.actor_id?.slice(0, 8) || "system"}</span>}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {target?.full_name || <span className="text-muted-foreground">{entry.target_user_id?.slice(0, 8) || "—"}</span>}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {oldRole && newRole ? (
+                                <span><Badge variant="secondary" className="text-[10px]">{oldRole}</Badge> → <Badge className="text-[10px]">{newRole}</Badge></span>
+                              ) : newRole ? (
+                                <Badge className="text-[10px]">{newRole}</Badge>
+                              ) : oldRole ? (
+                                <Badge variant="secondary" className="text-[10px]">removed: {oldRole}</Badge>
+                              ) : "—"}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
       </div>
     </div>
