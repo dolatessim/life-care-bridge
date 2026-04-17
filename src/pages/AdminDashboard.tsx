@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle } from "lucide-react";
+import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 import { format, subDays, subWeeks, subMonths, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
