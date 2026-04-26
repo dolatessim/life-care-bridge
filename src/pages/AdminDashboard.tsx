@@ -32,6 +32,8 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
+  const [auditActionFilter, setAuditActionFilter] = useState<string>("all");
+  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d">("all");
 
   // Route protection handled by ProtectedRoute component
 
@@ -119,6 +121,25 @@ const AdminDashboard = () => {
     const q = searchTerm.toLowerCase();
     return professionals.filter((p: any) => p.title?.toLowerCase().includes(q) || p.specialty?.toLowerCase().includes(q) || p.location?.toLowerCase().includes(q));
   }, [professionals, searchTerm]);
+
+  const auditActions = useMemo(() => {
+    const set = new Set<string>();
+    auditLog.forEach((a: any) => a.action && set.add(a.action));
+    return Array.from(set).sort();
+  }, [auditLog]);
+
+  const filteredAuditLog = useMemo(() => {
+    let data = auditLog;
+    if (auditActionFilter !== "all") {
+      data = data.filter((a: any) => a.action === auditActionFilter);
+    }
+    if (auditRangeFilter !== "all") {
+      const hours = auditRangeFilter === "24h" ? 24 : auditRangeFilter === "7d" ? 24 * 7 : auditRangeFilter === "30d" ? 24 * 30 : 24 * 90;
+      const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
+      data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
+    }
+    return data;
+  }, [auditLog, auditActionFilter, auditRangeFilter]);
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
@@ -534,37 +555,58 @@ const AdminDashboard = () => {
           <TabsContent value="audit">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <FileClock className="h-5 w-5" /> Admin Audit Log
                     </CardTitle>
                     <CardDescription>
-                      Automatic record of role changes ({auditLog.length} entries)
+                      Showing {filteredAuditLog.length} of {auditLog.length} entries
                     </CardDescription>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportCSV(
-                      auditLog.map(a => ({
-                        when: a.created_at,
-                        action: a.action,
-                        actor_id: a.actor_id,
-                        target_user_id: a.target_user_id,
-                        old: a.old_value ? JSON.stringify(a.old_value) : "",
-                        new: a.new_value ? JSON.stringify(a.new_value) : "",
-                      })),
-                      "audit-log"
-                    )}
-                  >
-                    <Download className="mr-1 h-4 w-4" /> Export
-                  </Button>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Select value={auditActionFilter} onValueChange={setAuditActionFilter}>
+                      <SelectTrigger className="w-[180px] h-9"><SelectValue placeholder="Action type" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All actions</SelectItem>
+                        {auditActions.map((a) => (
+                          <SelectItem key={a} value={a}>{a}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={auditRangeFilter} onValueChange={(v) => setAuditRangeFilter(v as any)}>
+                      <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All time</SelectItem>
+                        <SelectItem value="24h">Last 24 hours</SelectItem>
+                        <SelectItem value="7d">Last 7 days</SelectItem>
+                        <SelectItem value="30d">Last 30 days</SelectItem>
+                        <SelectItem value="90d">Last 90 days</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => exportCSV(
+                        filteredAuditLog.map(a => ({
+                          when: a.created_at,
+                          action: a.action,
+                          actor_id: a.actor_id,
+                          target_user_id: a.target_user_id,
+                          old: a.old_value ? JSON.stringify(a.old_value) : "",
+                          new: a.new_value ? JSON.stringify(a.new_value) : "",
+                        })),
+                        "audit-log"
+                      )}
+                    >
+                      <Download className="mr-1 h-4 w-4" /> Export
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
-                {auditLog.length === 0 ? (
-                  <p className="py-8 text-center text-muted-foreground">No audit entries yet.</p>
+                {filteredAuditLog.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No audit entries match these filters.</p>
                 ) : (
                   <Table>
                     <TableHeader>
@@ -577,7 +619,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {auditLog.map((entry: any) => {
+                      {filteredAuditLog.map((entry: any) => {
                         const actor = users.find((u: any) => u.user_id === entry.actor_id);
                         const target = users.find((u: any) => u.user_id === entry.target_user_id);
                         const oldRole = entry.old_value?.role;
