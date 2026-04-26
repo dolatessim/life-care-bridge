@@ -596,7 +596,16 @@ const AdminDashboard = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Select value={auditRangeFilter} onValueChange={(v) => setAuditRangeFilter(v as any)}>
+                    <Select
+                      value={auditRangeFilter}
+                      onValueChange={(v) => {
+                        setAuditRangeFilter(v as any);
+                        if (v !== "custom") {
+                          setAuditDateFrom(undefined);
+                          setAuditDateTo(undefined);
+                        }
+                      }}
+                    >
                       <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All time</SelectItem>
@@ -604,8 +613,65 @@ const AdminDashboard = () => {
                         <SelectItem value="7d">Last 7 days</SelectItem>
                         <SelectItem value="30d">Last 30 days</SelectItem>
                         <SelectItem value="90d">Last 90 days</SelectItem>
+                        <SelectItem value="custom">Custom range</SelectItem>
                       </SelectContent>
                     </Select>
+                    {auditRangeFilter === "custom" && (
+                      <>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={cn("h-9 justify-start font-normal", !auditDateFrom && "text-muted-foreground")}
+                            >
+                              <CalendarIcon className="mr-1 h-4 w-4" />
+                              {auditDateFrom ? format(auditDateFrom, "MMM d, yyyy") : "From"}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <CalendarPicker
+                              mode="single"
+                              selected={auditDateFrom}
+                              onSelect={setAuditDateFrom}
+                              disabled={(d) => (auditDateTo ? d > auditDateTo : false) || d > new Date()}
+                              initialFocus
+                              className={cn("p-3 pointer-events-auto")}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={cn("h-9 justify-start font-normal", !auditDateTo && "text-muted-foreground")}
+                            >
+                              <CalendarIcon className="mr-1 h-4 w-4" />
+                              {auditDateTo ? format(auditDateTo, "MMM d, yyyy") : "To"}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <CalendarPicker
+                              mode="single"
+                              selected={auditDateTo}
+                              onSelect={setAuditDateTo}
+                              disabled={(d) => (auditDateFrom ? d < auditDateFrom : false) || d > new Date()}
+                              initialFocus
+                              className={cn("p-3 pointer-events-auto")}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={resetAuditFilters}
+                      disabled={!auditFiltersActive}
+                    >
+                      <RotateCcw className="mr-1 h-4 w-4" /> Reset
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
