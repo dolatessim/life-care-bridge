@@ -10,10 +10,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarPicker } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock } from "lucide-react";
+import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock, CalendarIcon, RotateCcw } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
-import { format, subDays, subWeeks, subMonths, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
+import { format, subDays, subWeeks, subMonths, startOfDay, endOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
 const AdminDashboard = () => {
   const { role, loading: authLoading } = useAuth();
@@ -33,7 +36,9 @@ const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
   const [auditActionFilter, setAuditActionFilter] = useState<string>("all");
-  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d">("all");
+  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d" | "custom">("all");
+  const [auditDateFrom, setAuditDateFrom] = useState<Date | undefined>();
+  const [auditDateTo, setAuditDateTo] = useState<Date | undefined>();
 
   // Route protection handled by ProtectedRoute component
 
@@ -133,13 +138,30 @@ const AdminDashboard = () => {
     if (auditActionFilter !== "all") {
       data = data.filter((a: any) => a.action === auditActionFilter);
     }
-    if (auditRangeFilter !== "all") {
+    if (auditRangeFilter === "custom") {
+      if (auditDateFrom) {
+        const from = startOfDay(auditDateFrom).getTime();
+        data = data.filter((a: any) => new Date(a.created_at).getTime() >= from);
+      }
+      if (auditDateTo) {
+        const to = endOfDay(auditDateTo).getTime();
+        data = data.filter((a: any) => new Date(a.created_at).getTime() <= to);
+      }
+    } else if (auditRangeFilter !== "all") {
       const hours = auditRangeFilter === "24h" ? 24 : auditRangeFilter === "7d" ? 24 * 7 : auditRangeFilter === "30d" ? 24 * 30 : 24 * 90;
       const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
       data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
     }
     return data;
-  }, [auditLog, auditActionFilter, auditRangeFilter]);
+  }, [auditLog, auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
+
+  const resetAuditFilters = () => {
+    setAuditActionFilter("all");
+    setAuditRangeFilter("all");
+    setAuditDateFrom(undefined);
+    setAuditDateTo(undefined);
+  };
+  const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo;
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
@@ -574,7 +596,16 @@ const AdminDashboard = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Select value={auditRangeFilter} onValueChange={(v) => setAuditRangeFilter(v as any)}>
+                    <Select
+                      value={auditRangeFilter}
+                      onValueChange={(v) => {
+                        setAuditRangeFilter(v as any);
+                        if (v !== "custom") {
+                          setAuditDateFrom(undefined);
+                          setAuditDateTo(undefined);
+                        }
+                      }}
+                    >
                       <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All time</SelectItem>
@@ -582,8 +613,65 @@ const AdminDashboard = () => {
                         <SelectItem value="7d">Last 7 days</SelectItem>
                         <SelectItem value="30d">Last 30 days</SelectItem>
                         <SelectItem value="90d">Last 90 days</SelectItem>
+                        <SelectItem value="custom">Custom range</SelectItem>
                       </SelectContent>
                     </Select>
+                    {auditRangeFilter === "custom" && (
+                      <>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={cn("h-9 justify-start font-normal", !auditDateFrom && "text-muted-foreground")}
+                            >
+                              <CalendarIcon className="mr-1 h-4 w-4" />
+                              {auditDateFrom ? format(auditDateFrom, "MMM d, yyyy") : "From"}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <CalendarPicker
+                              mode="single"
+                              selected={auditDateFrom}
+                              onSelect={setAuditDateFrom}
+                              disabled={(d) => (auditDateTo ? d > auditDateTo : false) || d > new Date()}
+                              initialFocus
+                              className={cn("p-3 pointer-events-auto")}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={cn("h-9 justify-start font-normal", !auditDateTo && "text-muted-foreground")}
+                            >
+                              <CalendarIcon className="mr-1 h-4 w-4" />
+                              {auditDateTo ? format(auditDateTo, "MMM d, yyyy") : "To"}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <CalendarPicker
+                              mode="single"
+                              selected={auditDateTo}
+                              onSelect={setAuditDateTo}
+                              disabled={(d) => (auditDateFrom ? d < auditDateFrom : false) || d > new Date()}
+                              initialFocus
+                              className={cn("p-3 pointer-events-auto")}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={resetAuditFilters}
+                      disabled={!auditFiltersActive}
+                    >
+                      <RotateCcw className="mr-1 h-4 w-4" /> Reset
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
