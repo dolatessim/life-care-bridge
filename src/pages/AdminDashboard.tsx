@@ -32,6 +32,8 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
+  const [auditActionFilter, setAuditActionFilter] = useState<string>("all");
+  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d">("all");
 
   // Route protection handled by ProtectedRoute component
 
