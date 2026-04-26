@@ -122,6 +122,25 @@ const AdminDashboard = () => {
     return professionals.filter((p: any) => p.title?.toLowerCase().includes(q) || p.specialty?.toLowerCase().includes(q) || p.location?.toLowerCase().includes(q));
   }, [professionals, searchTerm]);
 
+  const auditActions = useMemo(() => {
+    const set = new Set<string>();
+    auditLog.forEach((a: any) => a.action && set.add(a.action));
+    return Array.from(set).sort();
+  }, [auditLog]);
+
+  const filteredAuditLog = useMemo(() => {
+    let data = auditLog;
+    if (auditActionFilter !== "all") {
+      data = data.filter((a: any) => a.action === auditActionFilter);
+    }
+    if (auditRangeFilter !== "all") {
+      const hours = auditRangeFilter === "24h" ? 24 : auditRangeFilter === "7d" ? 24 * 7 : auditRangeFilter === "30d" ? 24 * 30 : 24 * 90;
+      const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
+      data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
+    }
+    return data;
+  }, [auditLog, auditActionFilter, auditRangeFilter]);
+
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
     const { error } = await supabase.from("professional_profiles").update({ is_verified: !currentStatus }).eq("id", profId);
