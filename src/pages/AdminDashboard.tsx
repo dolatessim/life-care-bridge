@@ -138,13 +138,30 @@ const AdminDashboard = () => {
     if (auditActionFilter !== "all") {
       data = data.filter((a: any) => a.action === auditActionFilter);
     }
-    if (auditRangeFilter !== "all") {
+    if (auditRangeFilter === "custom") {
+      if (auditDateFrom) {
+        const from = startOfDay(auditDateFrom).getTime();
+        data = data.filter((a: any) => new Date(a.created_at).getTime() >= from);
+      }
+      if (auditDateTo) {
+        const to = endOfDay(auditDateTo).getTime();
+        data = data.filter((a: any) => new Date(a.created_at).getTime() <= to);
+      }
+    } else if (auditRangeFilter !== "all") {
       const hours = auditRangeFilter === "24h" ? 24 : auditRangeFilter === "7d" ? 24 * 7 : auditRangeFilter === "30d" ? 24 * 30 : 24 * 90;
       const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
       data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
     }
     return data;
-  }, [auditLog, auditActionFilter, auditRangeFilter]);
+  }, [auditLog, auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
+
+  const resetAuditFilters = () => {
+    setAuditActionFilter("all");
+    setAuditRangeFilter("all");
+    setAuditDateFrom(undefined);
+    setAuditDateTo(undefined);
+  };
+  const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo;
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
