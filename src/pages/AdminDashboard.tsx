@@ -35,10 +35,30 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
-  const [auditActionFilter, setAuditActionFilter] = useState<string>("all");
-  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d" | "custom">("all");
-  const [auditDateFrom, setAuditDateFrom] = useState<Date | undefined>();
-  const [auditDateTo, setAuditDateTo] = useState<Date | undefined>();
+  const AUDIT_FILTERS_KEY = "admin.auditFilters.v1";
+  const loadAuditFilters = () => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(AUDIT_FILTERS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  };
+  const _saved = loadAuditFilters();
+  const [auditActionFilter, setAuditActionFilter] = useState<string>(_saved?.action ?? "all");
+  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d" | "custom">(_saved?.range ?? "all");
+  const [auditDateFrom, setAuditDateFrom] = useState<Date | undefined>(_saved?.from ? new Date(_saved.from) : undefined);
+  const [auditDateTo, setAuditDateTo] = useState<Date | undefined>(_saved?.to ? new Date(_saved.to) : undefined);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(AUDIT_FILTERS_KEY, JSON.stringify({
+        action: auditActionFilter,
+        range: auditRangeFilter,
+        from: auditDateFrom ? auditDateFrom.toISOString() : null,
+        to: auditDateTo ? auditDateTo.toISOString() : null,
+      }));
+    } catch {}
+  }, [auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
 
   // Route protection handled by ProtectedRoute component
 
