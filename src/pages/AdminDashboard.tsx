@@ -832,6 +832,37 @@ const AdminDashboard = () => {
                                     {entry.new_value?.status || entry.action.replace('booking_', '')}
                                   </Badge>
                                 </span>
+                              ) : entry.action === 'service_created' ? (
+                                <span className="text-muted-foreground">
+                                  <Badge variant="default" className="text-[10px] mr-1">new</Badge>
+                                  <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
+                                  {entry.new_value?.price != null && <> • ${Number(entry.new_value.price).toFixed(2)}</>}
+                                  {entry.new_value?.category && <> • {entry.new_value.category}</>}
+                                </span>
+                              ) : entry.action === 'service_updated' ? (
+                                <span className="text-muted-foreground">
+                                  <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
+                                  {entry.new_value?.changes && (
+                                    <span className="ml-1 text-xs">
+                                      {Object.keys(entry.new_value.changes).slice(0, 3).map((k) => (
+                                        <Badge key={k} variant="secondary" className="text-[10px] ml-1">{k}</Badge>
+                                      ))}
+                                      {Object.keys(entry.new_value.changes).length > 3 && <span className="ml-1">+{Object.keys(entry.new_value.changes).length - 3}</span>}
+                                    </span>
+                                  )}
+                                </span>
+                              ) : entry.action === 'professional_profile_updated' || entry.action === 'professional_stripe_changed' ? (
+                                <span className="text-muted-foreground">
+                                  {entry.action === 'professional_stripe_changed' && (
+                                    <Badge variant="destructive" className="text-[10px] mr-1">stripe</Badge>
+                                  )}
+                                  {entry.new_value?.changes && Object.keys(entry.new_value.changes).slice(0, 4).map((k) => (
+                                    <Badge key={k} variant="secondary" className="text-[10px] ml-1">{k}</Badge>
+                                  ))}
+                                  {entry.new_value?.changes && Object.keys(entry.new_value.changes).length > 4 && (
+                                    <span className="ml-1 text-xs">+{Object.keys(entry.new_value.changes).length - 4}</span>
+                                  )}
+                                </span>
                               ) : "—"}
                             </TableCell>
                           </TableRow>
