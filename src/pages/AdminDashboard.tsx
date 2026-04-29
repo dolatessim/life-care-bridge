@@ -174,14 +174,29 @@ const AdminDashboard = () => {
       const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
       data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
     }
+    const q = auditSearch.trim().toLowerCase();
+    if (q) {
+      data = data.filter((a: any) => {
+        const actor = users.find((u: any) => u.user_id === a.actor_id);
+        const target = users.find((u: any) => u.user_id === a.target_user_id);
+        return (
+          (actor?.full_name?.toLowerCase().includes(q)) ||
+          (target?.full_name?.toLowerCase().includes(q)) ||
+          (a.action?.toLowerCase().includes(q)) ||
+          (a.actor_id?.toLowerCase().includes(q)) ||
+          (a.target_user_id?.toLowerCase().includes(q))
+        );
+      });
+    }
     return data;
-  }, [auditLog, auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
+  }, [auditLog, auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo, auditSearch, users]);
 
   const resetAuditFilters = () => {
     setAuditActionFilter("all");
     setAuditRangeFilter("all");
     setAuditDateFrom(undefined);
     setAuditDateTo(undefined);
+    setAuditSearch("");
   };
   const clearSavedAuditFilters = () => {
     try { window.localStorage.removeItem(AUDIT_FILTERS_KEY); } catch {}
@@ -191,7 +206,7 @@ const AdminDashboard = () => {
   const hasSavedAuditFilters = (() => {
     try { return !!window.localStorage.getItem(AUDIT_FILTERS_KEY); } catch { return false; }
   })();
-  const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo;
+  const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo || !!auditSearch.trim();
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
