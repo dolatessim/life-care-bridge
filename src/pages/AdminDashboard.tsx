@@ -768,6 +768,27 @@ const AdminDashboard = () => {
                                   {entry.old_value?.price != null && <> • ${Number(entry.old_value.price).toFixed(2)}</>}
                                   {entry.old_value?.category && <> • {entry.old_value.category}</>}
                                 </span>
+                              ) : entry.action?.startsWith('booking_') ? (
+                                <span className="text-muted-foreground">
+                                  {entry.metadata?.service_name && (
+                                    <span className="font-medium text-foreground">{entry.metadata.service_name}: </span>
+                                  )}
+                                  {entry.old_value?.status && (
+                                    <>
+                                      <Badge variant="secondary" className="text-[10px]">{entry.old_value.status}</Badge>{' → '}
+                                    </>
+                                  )}
+                                  <Badge
+                                    variant={
+                                      entry.new_value?.status === 'completed' ? 'default'
+                                      : entry.new_value?.status === 'cancelled' ? 'destructive'
+                                      : 'secondary'
+                                    }
+                                    className="text-[10px]"
+                                  >
+                                    {entry.new_value?.status || entry.action.replace('booking_', '')}
+                                  </Badge>
+                                </span>
                               ) : "—"}
                             </TableCell>
                           </TableRow>
