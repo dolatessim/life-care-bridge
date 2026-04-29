@@ -48,6 +48,7 @@ const AdminDashboard = () => {
   const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d" | "custom">(_saved?.range ?? "all");
   const [auditDateFrom, setAuditDateFrom] = useState<Date | undefined>(_saved?.from ? new Date(_saved.from) : undefined);
   const [auditDateTo, setAuditDateTo] = useState<Date | undefined>(_saved?.to ? new Date(_saved.to) : undefined);
+  const [auditSearch, setAuditSearch] = useState<string>(_saved?.search ?? "");
 
   useEffect(() => {
     try {
@@ -56,9 +57,10 @@ const AdminDashboard = () => {
         range: auditRangeFilter,
         from: auditDateFrom ? auditDateFrom.toISOString() : null,
         to: auditDateTo ? auditDateTo.toISOString() : null,
+        search: auditSearch,
       }));
     } catch {}
-  }, [auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
+  }, [auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo, auditSearch]);
 
   // Route protection handled by ProtectedRoute component
 
@@ -172,14 +174,29 @@ const AdminDashboard = () => {
       const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
       data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
     }
+    const q = auditSearch.trim().toLowerCase();
+    if (q) {
+      data = data.filter((a: any) => {
+        const actor = users.find((u: any) => u.user_id === a.actor_id);
+        const target = users.find((u: any) => u.user_id === a.target_user_id);
+        return (
+          (actor?.full_name?.toLowerCase().includes(q)) ||
+          (target?.full_name?.toLowerCase().includes(q)) ||
+          (a.action?.toLowerCase().includes(q)) ||
+          (a.actor_id?.toLowerCase().includes(q)) ||
+          (a.target_user_id?.toLowerCase().includes(q))
+        );
+      });
+    }
     return data;
-  }, [auditLog, auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
+  }, [auditLog, auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo, auditSearch, users]);
 
   const resetAuditFilters = () => {
     setAuditActionFilter("all");
     setAuditRangeFilter("all");
     setAuditDateFrom(undefined);
     setAuditDateTo(undefined);
+    setAuditSearch("");
   };
   const clearSavedAuditFilters = () => {
     try { window.localStorage.removeItem(AUDIT_FILTERS_KEY); } catch {}
@@ -189,7 +206,7 @@ const AdminDashboard = () => {
   const hasSavedAuditFilters = (() => {
     try { return !!window.localStorage.getItem(AUDIT_FILTERS_KEY); } catch { return false; }
   })();
-  const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo;
+  const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo || !!auditSearch.trim();
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
@@ -615,6 +632,15 @@ const AdminDashboard = () => {
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
+                    <div className="relative">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search actor, target, action…"
+                        value={auditSearch}
+                        onChange={(e) => setAuditSearch(e.target.value)}
+                        className="pl-8 h-9 w-[220px]"
+                      />
+                    </div>
                     <Select value={auditActionFilter} onValueChange={setAuditActionFilter}>
                       <SelectTrigger className="w-[180px] h-9"><SelectValue placeholder="Action type" /></SelectTrigger>
                       <SelectContent>
@@ -805,6 +831,37 @@ const AdminDashboard = () => {
                                   >
                                     {entry.new_value?.status || entry.action.replace('booking_', '')}
                                   </Badge>
+                                </span>
+                              ) : entry.action === 'service_created' ? (
+                                <span className="text-muted-foreground">
+                                  <Badge variant="default" className="text-[10px] mr-1">new</Badge>
+                                  <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
+                                  {entry.new_value?.price != null && <> • ${Number(entry.new_value.price).toFixed(2)}</>}
+                                  {entry.new_value?.category && <> • {entry.new_value.category}</>}
+                                </span>
+                              ) : entry.action === 'service_updated' ? (
+                                <span className="text-muted-foreground">
+                                  <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
+                                  {entry.new_value?.changes && (
+                                    <span className="ml-1 text-xs">
+                                      {Object.keys(entry.new_value.changes).slice(0, 3).map((k) => (
+                                        <Badge key={k} variant="secondary" className="text-[10px] ml-1">{k}</Badge>
+                                      ))}
+                                      {Object.keys(entry.new_value.changes).length > 3 && <span className="ml-1">+{Object.keys(entry.new_value.changes).length - 3}</span>}
+                                    </span>
+                                  )}
+                                </span>
+                              ) : entry.action === 'professional_profile_updated' || entry.action === 'professional_stripe_changed' ? (
+                                <span className="text-muted-foreground">
+                                  {entry.action === 'professional_stripe_changed' && (
+                                    <Badge variant="destructive" className="text-[10px] mr-1">stripe</Badge>
+                                  )}
+                                  {entry.new_value?.changes && Object.keys(entry.new_value.changes).slice(0, 4).map((k) => (
+                                    <Badge key={k} variant="secondary" className="text-[10px] ml-1">{k}</Badge>
+                                  ))}
+                                  {entry.new_value?.changes && Object.keys(entry.new_value.changes).length > 4 && (
+                                    <span className="ml-1 text-xs">+{Object.keys(entry.new_value.changes).length - 4}</span>
+                                  )}
                                 </span>
                               ) : "—"}
                             </TableCell>
