@@ -632,6 +632,15 @@ const AdminDashboard = () => {
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
+                    <div className="relative">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search actor, target, action…"
+                        value={auditSearch}
+                        onChange={(e) => setAuditSearch(e.target.value)}
+                        className="pl-8 h-9 w-[220px]"
+                      />
+                    </div>
                     <Select value={auditActionFilter} onValueChange={setAuditActionFilter}>
                       <SelectTrigger className="w-[180px] h-9"><SelectValue placeholder="Action type" /></SelectTrigger>
                       <SelectContent>
