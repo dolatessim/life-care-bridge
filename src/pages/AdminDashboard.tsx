@@ -701,6 +701,15 @@ const AdminDashboard = () => {
                       <RotateCcw className="mr-1 h-4 w-4" /> Reset
                     </Button>
                     <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={clearSavedAuditFilters}
+                      disabled={!hasSavedAuditFilters && !auditFiltersActive}
+                      title="Remove saved filter preferences and reset to defaults"
+                    >
+                      <Trash2 className="mr-1 h-4 w-4" /> Clear saved
+                    </Button>
+                    <Button
                       variant="outline"
                       size="sm"
                       onClick={() => exportCSV(
