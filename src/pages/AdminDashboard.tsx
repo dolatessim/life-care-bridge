@@ -181,6 +181,14 @@ const AdminDashboard = () => {
     setAuditDateFrom(undefined);
     setAuditDateTo(undefined);
   };
+  const clearSavedAuditFilters = () => {
+    try { window.localStorage.removeItem(AUDIT_FILTERS_KEY); } catch {}
+    resetAuditFilters();
+    toast({ title: "Saved filters cleared", description: "Audit log filters reset to defaults." });
+  };
+  const hasSavedAuditFilters = (() => {
+    try { return !!window.localStorage.getItem(AUDIT_FILTERS_KEY); } catch { return false; }
+  })();
   const auditFiltersActive = auditActionFilter !== "all" || auditRangeFilter !== "all" || !!auditDateFrom || !!auditDateTo;
 
   // Actions
