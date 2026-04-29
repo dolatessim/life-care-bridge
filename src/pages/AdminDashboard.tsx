@@ -48,6 +48,7 @@ const AdminDashboard = () => {
   const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d" | "custom">(_saved?.range ?? "all");
   const [auditDateFrom, setAuditDateFrom] = useState<Date | undefined>(_saved?.from ? new Date(_saved.from) : undefined);
   const [auditDateTo, setAuditDateTo] = useState<Date | undefined>(_saved?.to ? new Date(_saved.to) : undefined);
+  const [auditSearch, setAuditSearch] = useState<string>(_saved?.search ?? "");
 
   useEffect(() => {
     try {
@@ -56,9 +57,10 @@ const AdminDashboard = () => {
         range: auditRangeFilter,
         from: auditDateFrom ? auditDateFrom.toISOString() : null,
         to: auditDateTo ? auditDateTo.toISOString() : null,
+        search: auditSearch,
       }));
     } catch {}
-  }, [auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo]);
+  }, [auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo, auditSearch]);
 
   // Route protection handled by ProtectedRoute component
 
