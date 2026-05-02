@@ -811,6 +811,40 @@ const AdminDashboard = () => {
                                   {entry.old_value?.price != null && <> • ${Number(entry.old_value.price).toFixed(2)}</>}
                                   {entry.old_value?.category && <> • {entry.old_value.category}</>}
                                 </span>
+                              ) : entry.action === 'booking_rescheduled' ? (
+                                <span className="text-muted-foreground">
+                                  {entry.metadata?.service_name && (
+                                    <span className="font-medium text-foreground">{entry.metadata.service_name}: </span>
+                                  )}
+                                  <Badge variant="outline" className="text-[10px] mr-1">rescheduled</Badge>
+                                  {entry.old_value?.scheduled_at && (
+                                    <span className="text-xs">
+                                      {new Date(entry.old_value.scheduled_at).toLocaleString()} → {entry.new_value?.scheduled_at ? new Date(entry.new_value.scheduled_at).toLocaleString() : '—'}
+                                    </span>
+                                  )}
+                                </span>
+                              ) : entry.action?.startsWith('booking_payment_') ? (
+                                <span className="text-muted-foreground">
+                                  {entry.metadata?.service_name && (
+                                    <span className="font-medium text-foreground">{entry.metadata.service_name}: </span>
+                                  )}
+                                  <Badge variant="outline" className="text-[10px] mr-1">payment</Badge>
+                                  {entry.old_value?.payment_status && (
+                                    <>
+                                      <Badge variant="secondary" className="text-[10px]">{entry.old_value.payment_status}</Badge>{' → '}
+                                    </>
+                                  )}
+                                  <Badge
+                                    variant={
+                                      entry.new_value?.payment_status === 'paid' ? 'default'
+                                      : entry.new_value?.payment_status === 'refunded' ? 'destructive'
+                                      : 'secondary'
+                                    }
+                                    className="text-[10px]"
+                                  >
+                                    {entry.new_value?.payment_status || '—'}
+                                  </Badge>
+                                </span>
                               ) : entry.action?.startsWith('booking_') ? (
                                 <span className="text-muted-foreground">
                                   {entry.metadata?.service_name && (
