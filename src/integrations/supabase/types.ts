@@ -50,6 +50,45 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_audit_log_archive: {
+        Row: {
+          action: string
+          actor_id: string | null
+          archived_at: string
+          created_at: string
+          id: string
+          metadata: Json | null
+          new_value: Json | null
+          old_value: Json | null
+          target_table: string | null
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          archived_at?: string
+          created_at: string
+          id: string
+          metadata?: Json | null
+          new_value?: Json | null
+          old_value?: Json | null
+          target_table?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          archived_at?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          new_value?: Json | null
+          old_value?: Json | null
+          target_table?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       blocked_times: {
         Row: {
           created_at: string
@@ -547,6 +586,7 @@ export type Database = {
       }
     }
     Functions: {
+      enforce_audit_log_retention: { Args: never; Returns: Json }
       get_professional_avg_rating: {
         Args: { prof_id: string }
         Returns: {
