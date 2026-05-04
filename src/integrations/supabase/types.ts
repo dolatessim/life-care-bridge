@@ -515,6 +515,48 @@ export type Database = {
       }
     }
     Views: {
+      blocked_times_owner: {
+        Row: {
+          created_at: string | null
+          end_time: string | null
+          id: string | null
+          professional_id: string | null
+          reason: string | null
+          start_time: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          end_time?: string | null
+          id?: string | null
+          professional_id?: string | null
+          reason?: string | null
+          start_time?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          end_time?: string | null
+          id?: string | null
+          professional_id?: string | null
+          reason?: string | null
+          start_time?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       professional_profiles_public: {
         Row: {
           bio: string | null
