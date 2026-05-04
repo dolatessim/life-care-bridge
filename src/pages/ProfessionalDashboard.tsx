@@ -99,7 +99,7 @@ const ProfessionalDashboard = () => {
       const [{ data: svcs }, { data: bks }, { data: blocks }, { data: hours }] = await Promise.all([
         supabase.from("services").select("*").eq("professional_id", prof.id).order("created_at", { ascending: false }),
         supabase.from("bookings").select("*, services(name, duration_minutes)").eq("professional_id", prof.id).order("scheduled_at", { ascending: true }),
-        supabase.from("blocked_times").select("*").eq("professional_id", prof.id).order("start_time", { ascending: true }),
+        supabase.from("blocked_times_owner").select("*").eq("professional_id", prof.id).order("start_time", { ascending: true }),
         supabase.from("working_hours").select("*").eq("professional_id", prof.id).order("day_of_week", { ascending: true }),
       ]);
       setServices(svcs || []);
