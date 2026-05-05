@@ -3,8 +3,10 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Heart, LogOut, Menu, X, User } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import NotificationBell from "@/components/NotificationBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -13,6 +15,7 @@ import {
 const Navbar = () => {
   const { user, role, signOut } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSignOut = async () => { await signOut(); navigate("/"); };
@@ -35,29 +38,30 @@ const Navbar = () => {
 
         <div className="hidden items-center gap-1 md:flex">
           <Link to="/services">
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Browse Services</Button>
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">{t("nav.browse")}</Button>
           </Link>
+          <LanguageSwitcher />
           <DarkModeToggle />
           {user ? (
             <>
               <Link to={getDashboardLink()}>
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Dashboard</Button>
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">{t("nav.dashboard")}</Button>
               </Link>
               <NotificationBell />
               <div className="ml-2 h-5 w-px bg-border" />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="ml-1 text-muted-foreground hover:text-foreground">
-                    <User className="mr-1.5 h-4 w-4" /> Account
+                    <User className="mr-1.5 h-4 w-4" /> {t("nav.account")}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem onClick={() => navigate("/profile")}><User className="mr-2 h-4 w-4" /> My Profile</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate("/favorites")}><Heart className="mr-2 h-4 w-4" /> My Favorites</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>Dashboard</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/profile")}><User className="mr-2 h-4 w-4" /> {t("nav.profile")}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/favorites")}><Heart className="mr-2 h-4 w-4" /> {t("nav.favorites")}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>{t("nav.dashboard")}</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
-                    <LogOut className="mr-2 h-4 w-4" /> Sign Out
+                    <LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -65,13 +69,14 @@ const Navbar = () => {
           ) : (
             <>
               <div className="ml-2 h-5 w-px bg-border" />
-              <Link to="/auth?mode=login" className="ml-2"><Button variant="ghost" size="sm">Sign In</Button></Link>
-              <Link to="/auth?mode=signup"><Button size="sm" className="ml-1 font-semibold">Get Started</Button></Link>
+              <Link to="/auth?mode=login" className="ml-2"><Button variant="ghost" size="sm">{t("nav.signIn")}</Button></Link>
+              <Link to="/auth?mode=signup"><Button size="sm" className="ml-1 font-semibold">{t("nav.getStarted")}</Button></Link>
             </>
           )}
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
+          <LanguageSwitcher />
           <DarkModeToggle />
           <button className="rounded-lg p-2 hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

@@ -1,0 +1,35 @@
+{
+  "nav": {
+    "browse": "Explorar servicios",
+    "dashboard": "Panel",
+    "account": "Cuenta",
+    "profile": "Mi perfil",
+    "favorites": "Mis favoritos",
+    "signOut": "Cerrar sesión",
+    "signIn": "Iniciar sesión",
+    "getStarted": "Comenzar",
+    "language": "Idioma"
+  },
+  "languages": {
+    "en": "English",
+    "pt": "Português",
+    "fr": "Français",
+    "es": "Español"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "save": "Guardar",
+    "loading": "Cargando...",
+    "yes": "Sí",
+    "no": "No"
+  },
+  "booking": {
+    "cancelTitle": "¿Cancelar reserva?",
+    "cancelDescription": "¿Seguro que deseas cancelar esta reserva? Si ya fue pagada, se emitirá un reembolso total.",
+    "cancelled": "Reserva cancelada",
+    "refunded": "Se ha emitido un reembolso.",
+    "noRefund": "No hay pago para reembolsar.",
+    "yesCancel": "Sí, cancelar"
+  }
+}
