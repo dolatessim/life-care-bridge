@@ -608,17 +608,27 @@ const ProfessionalDashboard = () => {
                                 await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
                                 toast({ title: "Booking confirmed" }); fetchData();
                               }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
-                              <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={async () => {
-                                await supabase.from("bookings").update({ status: "cancelled" }).eq("id", b.id);
-                                toast({ title: "Booking cancelled" }); fetchData();
-                              }}><X className="h-3 w-3" /></Button>
+                              <Button size="sm" variant="destructive" className="h-7 text-xs"
+                                onClick={() => {
+                                  if (confirm("Cancel this booking? If it has been paid, the client will be refunded in full.")) {
+                                    cancelBookingWithRefund(b.id);
+                                  }
+                                }}><X className="h-3 w-3" /></Button>
                             </div>
                           )}
                           {b.status === "confirmed" && (
-                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
-                              await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
-                              toast({ title: "Booking completed" }); fetchData();
-                            }}>Complete</Button>
+                            <div className="flex gap-1">
+                              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
+                                await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
+                                toast({ title: "Booking completed" }); fetchData();
+                              }}>Complete</Button>
+                              <Button size="sm" variant="destructive" className="h-7 text-xs"
+                                onClick={() => {
+                                  if (confirm("Cancel this booking? The client will be refunded in full.")) {
+                                    cancelBookingWithRefund(b.id);
+                                  }
+                                }}><X className="h-3 w-3" /></Button>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -691,17 +701,27 @@ const ProfessionalDashboard = () => {
                           await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
                           toast({ title: "Booking confirmed" }); fetchData();
                         }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
-                        <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={async () => {
-                          await supabase.from("bookings").update({ status: "cancelled" }).eq("id", b.id);
-                          toast({ title: "Booking cancelled" }); fetchData();
-                        }}><X className="h-3 w-3" /></Button>
+                        <Button size="sm" variant="destructive" className="h-7 text-xs"
+                          onClick={() => {
+                            if (confirm("Cancel this booking? If it has been paid, the client will be refunded in full.")) {
+                              cancelBookingWithRefund(b.id);
+                            }
+                          }}><X className="h-3 w-3" /></Button>
                       </div>
                     )}
                     {b.status === "confirmed" && (
-                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
-                        await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
-                        toast({ title: "Booking completed" }); fetchData();
-                      }}>Complete</Button>
+                      <div className="flex gap-1">
+                        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
+                          await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
+                          toast({ title: "Booking completed" }); fetchData();
+                        }}>Complete</Button>
+                        <Button size="sm" variant="destructive" className="h-7 text-xs"
+                          onClick={() => {
+                            if (confirm("Cancel this booking? The client will be refunded in full.")) {
+                              cancelBookingWithRefund(b.id);
+                            }
+                          }}><X className="h-3 w-3" /></Button>
+                      </div>
                     )}
                   </div>
                 </CardContent>
