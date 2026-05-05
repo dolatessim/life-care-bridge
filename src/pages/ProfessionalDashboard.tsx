@@ -76,6 +76,32 @@ const ProfessionalDashboard = () => {
   const [hoursDialogOpen, setHoursDialogOpen] = useState(false);
   const [savingHours, setSavingHours] = useState(false);
 
+  // Cancel a booking; refunds Stripe payment if it was paid.
+  const cancelBookingWithRefund = async (bookingId: string) => {
+    const { data, error } = await supabase.functions.invoke("refund-booking", {
+      body: { bookingId },
+    });
+    if (!error && data?.ok) {
+      toast({
+        title: "Booking cancelled",
+        description: data.refunded ? "A refund has been issued to the client." : "No payment to refund.",
+      });
+      fetchData();
+      return;
+    }
+    // Fallback for unpaid/pending bookings
+    const { error: updateErr } = await supabase
+      .from("bookings")
+      .update({ status: "cancelled" })
+      .eq("id", bookingId);
+    if (updateErr) {
+      toast({ title: "Could not cancel", description: updateErr.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Booking cancelled" });
+    fetchData();
+  };
+
   const fetchData = async () => {
     if (!user) return;
     setLoading(true);
