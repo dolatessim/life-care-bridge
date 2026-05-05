@@ -86,6 +86,19 @@ const ClientDashboard = () => {
   const totalPastPages = Math.ceil(past.length / ITEMS_PER_PAGE);
 
   const cancelBooking = async (bookingId: string) => {
+    // Try server-side refund first (handles paid bookings); falls back gracefully if not paid.
+    const { data: refundData, error: refundErr } = await supabase.functions.invoke("refund-booking", {
+      body: { bookingId },
+    });
+    if (!refundErr && refundData?.ok) {
+      toast({
+        title: "Booking cancelled",
+        description: refundData.refunded ? "A refund has been issued." : "No payment to refund.",
+      });
+      fetchBookings();
+      return;
+    }
+    // Fallback: direct status update (e.g., for unpaid pending bookings)
     const { error } = await supabase.from("bookings").update({ status: "cancelled" })
       .eq("id", bookingId).eq("client_id", user!.id);
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
