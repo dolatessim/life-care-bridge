@@ -1,0 +1,35 @@
+{
+  "nav": {
+    "browse": "Browse Services",
+    "dashboard": "Dashboard",
+    "account": "Account",
+    "profile": "My Profile",
+    "favorites": "My Favorites",
+    "signOut": "Sign Out",
+    "signIn": "Sign In",
+    "getStarted": "Get Started",
+    "language": "Language"
+  },
+  "languages": {
+    "en": "English",
+    "pt": "Português",
+    "fr": "Français",
+    "es": "Español"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "loading": "Loading...",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "booking": {
+    "cancelTitle": "Cancel booking?",
+    "cancelDescription": "Are you sure you want to cancel this booking? If it has been paid, a full refund will be issued.",
+    "cancelled": "Booking cancelled",
+    "refunded": "A refund has been issued.",
+    "noRefund": "No payment to refund.",
+    "yesCancel": "Yes, Cancel"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "nav": {
+    "browse": "Parcourir les services",
+    "dashboard": "Tableau de bord",
+    "account": "Compte",
+    "profile": "Mon profil",
+    "favorites": "Mes favoris",
+    "signOut": "Déconnexion",
+    "signIn": "Connexion",
+    "getStarted": "Commencer",
+    "language": "Langue"
+  },
+  "languages": {
+    "en": "English",
+    "pt": "Português",
+    "fr": "Français",
+    "es": "Español"
+  },
+  "common": {
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "loading": "Chargement...",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "booking": {
+    "cancelTitle": "Annuler la réservation ?",
+    "cancelDescription": "Voulez-vous vraiment annuler cette réservation ? Si elle a été payée, un remboursement intégral sera effectué.",
+    "cancelled": "Réservation annulée",
+    "refunded": "Un remboursement a été émis.",
+    "noRefund": "Aucun paiement à rembourser.",
+    "yesCancel": "Oui, annuler"
+  }
+}
