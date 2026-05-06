@@ -88,30 +88,30 @@ const Navbar = () => {
         <div className="border-t bg-background p-4 md:hidden animate-fade-in" style={{ animationDuration: "0.2s" }}>
           <div className="flex flex-col gap-1">
             <Link to="/services" onClick={() => setMobileOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start">Browse Services</Button>
+              <Button variant="ghost" size="sm" className="w-full justify-start">{t("nav.browse")}</Button>
             </Link>
             {user ? (
               <>
                 <Link to={getDashboardLink()} onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full justify-start">Dashboard</Button>
+                  <Button variant="ghost" size="sm" className="w-full justify-start">{t("nav.dashboard")}</Button>
                 </Link>
                 <Link to="/profile" onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full justify-start"><User className="mr-1.5 h-4 w-4" /> My Profile</Button>
+                  <Button variant="ghost" size="sm" className="w-full justify-start"><User className="mr-1.5 h-4 w-4" /> {t("nav.profile")}</Button>
                 </Link>
                 <Link to="/favorites" onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full justify-start"><Heart className="mr-1.5 h-4 w-4" /> My Favorites</Button>
+                  <Button variant="ghost" size="sm" className="w-full justify-start"><Heart className="mr-1.5 h-4 w-4" /> {t("nav.favorites")}</Button>
                 </Link>
                 <Button variant="ghost" size="sm" className="w-full justify-start text-destructive" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
-                  <LogOut className="mr-1.5 h-4 w-4" /> Sign Out
+                  <LogOut className="mr-1.5 h-4 w-4" /> {t("nav.signOut")}
                 </Button>
               </>
             ) : (
               <>
                 <Link to="/auth?mode=login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full justify-start">Sign In</Button>
+                  <Button variant="ghost" size="sm" className="w-full justify-start">{t("nav.signIn")}</Button>
                 </Link>
                 <Link to="/auth?mode=signup" onClick={() => setMobileOpen(false)}>
-                  <Button size="sm" className="w-full mt-1">Get Started</Button>
+                  <Button size="sm" className="w-full mt-1">{t("nav.getStarted")}</Button>
                 </Link>
               </>
             )}
