@@ -186,7 +186,7 @@ const ProfessionalDashboard = () => {
     endDate.setHours(eh, em, 0, 0);
 
     if (endDate <= startDate) {
-      toast({ title: "Invalid range", description: "End time must be after start time.", variant: "destructive" });
+      toast({ title: t("pro.invalidRange"), description: t("pro.invalidRangeDesc"), variant: "destructive" });
       return;
     }
 
@@ -198,9 +198,9 @@ const ProfessionalDashboard = () => {
     });
 
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Time blocked" });
+      toast({ title: t("pro.timeBlocked") });
       setBlockDialogOpen(false);
       setBlockForm({ startTime: "09:00", endTime: "10:00", reason: "" });
       fetchData();
@@ -209,7 +209,7 @@ const ProfessionalDashboard = () => {
 
   const deleteBlockedTime = async (id: string) => {
     await supabase.from("blocked_times").delete().eq("id", id);
-    toast({ title: "Block removed" });
+    toast({ title: t("pro.blockRemoved") });
     fetchData();
   };
 
@@ -239,9 +239,9 @@ const ProfessionalDashboard = () => {
     const { error } = await supabase.from("working_hours").insert(rows);
 
     if (error) {
-      toast({ title: "Error saving hours", description: error.message, variant: "destructive" });
+      toast({ title: t("pro.errorSavingHours"), description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Working hours saved" });
+      toast({ title: t("pro.hoursSaved") });
       setHoursDialogOpen(false);
       fetchData();
     }
@@ -260,7 +260,7 @@ const ProfessionalDashboard = () => {
         experience_years: parseInt(profileForm.experience_years) || 0,
       })
       .eq("id", profile.id);
-    toast({ title: "Profile updated" });
+    toast({ title: t("pro.profileUpdated") });
     setProfileDialogOpen(false);
     fetchData();
   };
