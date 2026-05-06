@@ -373,8 +373,8 @@ const ProfessionalDashboard = () => {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {TIME_OPTIONS.map((t) => (
-                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                {TIME_OPTIONS.map((opt) => (
+                                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -387,8 +387,8 @@ const ProfessionalDashboard = () => {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {TIME_OPTIONS.map((t) => (
-                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                {TIME_OPTIONS.map((opt) => (
+                                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
