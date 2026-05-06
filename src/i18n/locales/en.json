@@ -47,6 +47,40 @@
     "sunShort": "Sun", "monShort": "Mon", "tueShort": "Tue", "wedShort": "Wed",
     "thuShort": "Thu", "friShort": "Fri", "satShort": "Sat"
   },
+  "home": {
+    "trustedBadge": "Trusted by thousands of patients",
+    "heroTitle1": "Your Health,",
+    "heroTitle2": "Simplified",
+    "heroSubtitle": "Connect with verified health professionals. Book consultations, therapy sessions, nutrition plans, and more — all in one place.",
+    "findProfessional": "Find a Professional",
+    "joinAsProfessional": "Join as Professional",
+    "stats": { "professionals": "Professionals", "consultations": "Consultations", "avgRating": "Avg Rating" },
+    "specialties": "Specialties",
+    "findRightSpecialist": "Find the Right Specialist",
+    "browseBySpecialty": "Browse health professionals by specialty and book in minutes.",
+    "categories": {
+      "doctors": "Doctors", "doctorsDesc": "General & specialist physicians",
+      "psychologists": "Psychologists", "psychologistsDesc": "Mental health & therapy",
+      "nutritionists": "Nutritionists", "nutritionistsDesc": "Diet & wellness plans",
+      "physiotherapy": "Physiotherapy", "physiotherapyDesc": "Recovery & rehabilitation",
+      "personalTrainers": "Personal Trainers", "personalTrainersDesc": "Fitness & strength coaching"
+    },
+    "whyTitle": "Why HealthConnect",
+    "builtOnTrust": "Built on Trust",
+    "trust": {
+      "verifiedTitle": "Verified Professionals",
+      "verifiedDesc": "Every professional is vetted and verified before joining the platform.",
+      "secureTitle": "Secure Payments",
+      "secureDesc": "Pay securely through encrypted payment processing. Your data is always protected.",
+      "communityTitle": "Community Trust",
+      "communityDesc": "Read reviews and ratings from real clients before booking."
+    },
+    "ctaTitle": "Ready to Get Started?",
+    "ctaSubtitle": "Whether you're seeking care or offering it, HealthConnect makes it simple.",
+    "signUpFree": "Sign Up Free",
+    "browseServices": "Browse Services",
+    "footer": { "terms": "Terms", "privacy": "Privacy", "rights": "© 2026 HealthConnect" }
+  },
   "booking": {
     "cancelTitle": "Cancel booking?",
     "cancelDescription": "Are you sure you want to cancel this booking? If it has been paid, a full refund will be issued.",

@@ -47,6 +47,40 @@
     "sunShort": "Dom", "monShort": "Lun", "tueShort": "Mar", "wedShort": "Mié",
     "thuShort": "Jue", "friShort": "Vie", "satShort": "Sáb"
   },
+  "home": {
+    "trustedBadge": "Confiado por miles de pacientes",
+    "heroTitle1": "Tu salud,",
+    "heroTitle2": "Simplificada",
+    "heroSubtitle": "Conéctate con profesionales de salud verificados. Reserva consultas, sesiones de terapia, planes de nutrición y más — todo en un solo lugar.",
+    "findProfessional": "Encontrar un profesional",
+    "joinAsProfessional": "Únete como profesional",
+    "stats": { "professionals": "Profesionales", "consultations": "Consultas", "avgRating": "Valoración media" },
+    "specialties": "Especialidades",
+    "findRightSpecialist": "Encuentra al especialista adecuado",
+    "browseBySpecialty": "Explora profesionales de salud por especialidad y reserva en minutos.",
+    "categories": {
+      "doctors": "Médicos", "doctorsDesc": "Médicos generales y especialistas",
+      "psychologists": "Psicólogos", "psychologistsDesc": "Salud mental y terapia",
+      "nutritionists": "Nutricionistas", "nutritionistsDesc": "Dieta y planes de bienestar",
+      "physiotherapy": "Fisioterapia", "physiotherapyDesc": "Recuperación y rehabilitación",
+      "personalTrainers": "Entrenadores personales", "personalTrainersDesc": "Entrenamiento físico y de fuerza"
+    },
+    "whyTitle": "Por qué HealthConnect",
+    "builtOnTrust": "Construido sobre la confianza",
+    "trust": {
+      "verifiedTitle": "Profesionales verificados",
+      "verifiedDesc": "Cada profesional es evaluado y verificado antes de unirse a la plataforma.",
+      "secureTitle": "Pagos seguros",
+      "secureDesc": "Paga de forma segura mediante procesamiento cifrado. Tus datos siempre están protegidos.",
+      "communityTitle": "Confianza de la comunidad",
+      "communityDesc": "Lee opiniones y valoraciones de clientes reales antes de reservar."
+    },
+    "ctaTitle": "¿Listo para comenzar?",
+    "ctaSubtitle": "Ya sea que busques atención o la ofrezcas, HealthConnect lo hace simple.",
+    "signUpFree": "Regístrate gratis",
+    "browseServices": "Explorar servicios",
+    "footer": { "terms": "Términos", "privacy": "Privacidad", "rights": "© 2026 HealthConnect" }
+  },
   "booking": {
     "cancelTitle": "¿Cancelar reserva?",
     "cancelDescription": "¿Seguro que deseas cancelar esta reserva? Si ya fue pagada, se emitirá un reembolso total.",
