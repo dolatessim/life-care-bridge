@@ -48,6 +48,10 @@ const DEFAULT_WORKING_HOURS: WorkingHour[] = DAYS_OF_WEEK.map((d) => ({
 const ProfessionalDashboard = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const tStatus = (s: string) => t(`status.${s}`, { defaultValue: s });
+  const dayLabel = (v: number) => t(`days.${DAY_KEYS[v]}`);
+  const dayShort = (v: number) => t(`days.${DAY_SHORT_KEYS[v]}`);
   const [profile, setProfile] = useState<any>(null);
   const [services, setServices] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
