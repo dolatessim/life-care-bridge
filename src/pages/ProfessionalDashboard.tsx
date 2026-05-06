@@ -346,11 +346,11 @@ const ProfessionalDashboard = () => {
             {/* Working Hours Dialog */}
             <Dialog open={hoursDialogOpen} onOpenChange={setHoursDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline"><Settings className="mr-1 h-4 w-4" /> Working Hours</Button>
+                <Button variant="outline"><Settings className="mr-1 h-4 w-4" /> {t("pro.workingHours")}</Button>
               </DialogTrigger>
               <DialogContent className="max-w-lg">
-                <DialogHeader><DialogTitle>Set Working Hours</DialogTitle></DialogHeader>
-                <p className="text-sm text-muted-foreground mb-4">Configure when clients can book appointments with you.</p>
+                <DialogHeader><DialogTitle>{t("pro.setWorkingHours")}</DialogTitle></DialogHeader>
+                <p className="text-sm text-muted-foreground mb-4">{t("pro.workingHoursHelp")}</p>
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {workingHours.map((wh) => {
                     const label = dayLabel(wh.day_of_week);
@@ -378,7 +378,7 @@ const ProfessionalDashboard = () => {
                                 ))}
                               </SelectContent>
                             </Select>
-                            <span className="text-muted-foreground text-xs">to</span>
+                            <span className="text-muted-foreground text-xs">{t("pro.to")}</span>
                             <Select
                               value={formatTime(wh.end_time)}
                               onValueChange={(v) => updateWorkingHour(wh.day_of_week, "end_time", v)}
@@ -394,49 +394,49 @@ const ProfessionalDashboard = () => {
                             </Select>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Closed</span>
+                          <span className="text-xs text-muted-foreground">{t("pro.closed")}</span>
                         )}
                       </div>
                     );
                   })}
                 </div>
                 <Button onClick={saveWorkingHours} className="w-full mt-4" disabled={savingHours}>
-                  {savingHours ? "Saving..." : "Save Working Hours"}
+                  {savingHours ? t("pro.saving") : t("pro.saveWorkingHours")}
                 </Button>
               </DialogContent>
             </Dialog>
 
             <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline"><Pencil className="mr-1 h-4 w-4" /> Edit Profile</Button>
+                <Button variant="outline"><Pencil className="mr-1 h-4 w-4" /> {t("pro.editProfile")}</Button>
               </DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>Edit Profile</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t("pro.editProfile")}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div><Label>Title</Label><Input value={profileForm.title} onChange={e => setProfileForm({...profileForm, title: e.target.value})} placeholder="e.g. Clinical Psychologist" /></div>
-                  <div><Label>Specialty</Label><Input value={profileForm.specialty} onChange={e => setProfileForm({...profileForm, specialty: e.target.value})} placeholder="e.g. Cognitive Behavioral Therapy" /></div>
-                  <div><Label>Location</Label><Input value={profileForm.location} onChange={e => setProfileForm({...profileForm, location: e.target.value})} placeholder="e.g. New York, NY" /></div>
-                  <div><Label>Years of Experience</Label><Input type="number" value={profileForm.experience_years} onChange={e => setProfileForm({...profileForm, experience_years: e.target.value})} /></div>
-                  <div><Label>Bio</Label><Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} placeholder="Tell clients about yourself..." /></div>
-                  <Button onClick={saveProfile} className="w-full">Save Profile</Button>
+                  <div><Label>{t("pro.profileTitle")}</Label><Input value={profileForm.title} onChange={e => setProfileForm({...profileForm, title: e.target.value})} placeholder={t("pro.profilePlaceholderTitle")} /></div>
+                  <div><Label>{t("pro.profileSpecialty")}</Label><Input value={profileForm.specialty} onChange={e => setProfileForm({...profileForm, specialty: e.target.value})} placeholder={t("pro.profilePlaceholderSpecialty")} /></div>
+                  <div><Label>{t("pro.profileLocation")}</Label><Input value={profileForm.location} onChange={e => setProfileForm({...profileForm, location: e.target.value})} placeholder={t("pro.profilePlaceholderLocation")} /></div>
+                  <div><Label>{t("pro.profileExperience")}</Label><Input type="number" value={profileForm.experience_years} onChange={e => setProfileForm({...profileForm, experience_years: e.target.value})} /></div>
+                  <div><Label>{t("pro.profileBio")}</Label><Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} placeholder={t("pro.profilePlaceholderBio")} /></div>
+                  <Button onClick={saveProfile} className="w-full">{t("pro.saveProfile")}</Button>
                 </div>
               </DialogContent>
             </Dialog>
             <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditingService(null); }}>
               <DialogTrigger asChild>
-                <Button><Plus className="mr-1 h-4 w-4" /> Add Service</Button>
+                <Button><Plus className="mr-1 h-4 w-4" /> {t("pro.addService")}</Button>
               </DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>{editingService ? "Edit Service" : "Add Service"}</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{editingService ? t("pro.editService") : t("pro.addService")}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div><Label>Name</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="e.g. Initial Consultation" /></div>
-                  <div><Label>Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder="Describe this service..." /></div>
+                  <div><Label>{t("pro.serviceName")}</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder={t("pro.serviceNamePlaceholder")} /></div>
+                  <div><Label>{t("pro.serviceDescription")}</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder={t("pro.serviceDescPlaceholder")} /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>Price ($)</Label><Input type="number" value={form.price} onChange={e => setForm({...form, price: e.target.value})} placeholder="0.00" /></div>
-                    <div><Label>Duration (min)</Label><Input type="number" value={form.duration_minutes} onChange={e => setForm({...form, duration_minutes: e.target.value})} /></div>
+                    <div><Label>{t("pro.servicePrice")}</Label><Input type="number" value={form.price} onChange={e => setForm({...form, price: e.target.value})} placeholder="0.00" /></div>
+                    <div><Label>{t("pro.serviceDuration")}</Label><Input type="number" value={form.duration_minutes} onChange={e => setForm({...form, duration_minutes: e.target.value})} /></div>
                   </div>
                   <div>
-                    <Label>Category</Label>
+                    <Label>{t("pro.serviceCategory")}</Label>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {CATEGORIES.map(c => (
                         <button key={c} type="button" onClick={() => setForm({...form, category: c})}
@@ -445,7 +445,7 @@ const ProfessionalDashboard = () => {
                       ))}
                     </div>
                   </div>
-                  <Button onClick={saveService} className="w-full">{editingService ? "Update" : "Create"} Service</Button>
+                  <Button onClick={saveService} className="w-full">{editingService ? t("pro.updateService") : t("pro.createService")}</Button>
                 </div>
               </DialogContent>
             </Dialog>
