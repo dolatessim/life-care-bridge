@@ -273,19 +273,19 @@ const ProfessionalDashboard = () => {
     const duration = parseInt(form.duration_minutes);
 
     if (!name || name.length > 200) {
-      toast({ title: "Invalid name", description: "Service name is required (max 200 chars).", variant: "destructive" });
+      toast({ title: t("pro.invalidName"), description: t("pro.invalidNameDesc"), variant: "destructive" });
       return;
     }
     if (description.length > 2000) {
-      toast({ title: "Description too long", description: "Max 2000 characters.", variant: "destructive" });
+      toast({ title: t("pro.descTooLong"), description: t("pro.descTooLongDesc"), variant: "destructive" });
       return;
     }
     if (isNaN(price) || price <= 0 || price > 100000) {
-      toast({ title: "Invalid price", description: "Price must be between $0.01 and $100,000.", variant: "destructive" });
+      toast({ title: t("pro.invalidPrice"), description: t("pro.invalidPriceDesc"), variant: "destructive" });
       return;
     }
     if (isNaN(duration) || duration < 5 || duration > 480) {
-      toast({ title: "Invalid duration", description: "Duration must be between 5 and 480 minutes.", variant: "destructive" });
+      toast({ title: t("pro.invalidDuration"), description: t("pro.invalidDurationDesc"), variant: "destructive" });
       return;
     }
 
@@ -300,10 +300,10 @@ const ProfessionalDashboard = () => {
 
     if (editingService) {
       await supabase.from("services").update(payload).eq("id", editingService.id);
-      toast({ title: "Service updated" });
+      toast({ title: t("pro.serviceUpdated") });
     } else {
       await supabase.from("services").insert(payload);
-      toast({ title: "Service created" });
+      toast({ title: t("pro.serviceCreated") });
     }
     setDialogOpen(false);
     setEditingService(null);
@@ -313,7 +313,7 @@ const ProfessionalDashboard = () => {
 
   const deleteService = async (id: string) => {
     await supabase.from("services").delete().eq("id", id);
-    toast({ title: "Service deleted" });
+    toast({ title: t("pro.serviceDeleted") });
     fetchData();
   };
 
@@ -330,7 +330,7 @@ const ProfessionalDashboard = () => {
   };
 
   // Format time for display (HH:MM:SS -> HH:MM)
-  const formatTime = (t: string) => t.slice(0, 5);
+  const formatTime = (s: string) => s.slice(0, 5);
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
 
@@ -339,8 +339,8 @@ const ProfessionalDashboard = () => {
       <div className="container mx-auto px-4 py-12">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold font-serif">Professional Dashboard</h1>
-            <p className="text-muted-foreground">Manage your services and appointments</p>
+            <h1 className="text-3xl font-bold font-serif">{t("pro.title")}</h1>
+            <p className="text-muted-foreground">{t("pro.subtitle")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {/* Working Hours Dialog */}
