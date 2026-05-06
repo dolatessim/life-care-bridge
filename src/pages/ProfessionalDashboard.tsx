@@ -455,26 +455,26 @@ const ProfessionalDashboard = () => {
         {/* Stats */}
         <div className="mb-10 grid gap-4 md:grid-cols-4">
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><History className="h-4 w-4" /> Past Bookings</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><History className="h-4 w-4" /> {t("pro.pastBookings")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold">{pastBookings.length}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarCheck className="h-4 w-4" /> Upcoming</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarCheck className="h-4 w-4" /> {t("pro.upcomingStat")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold">{futureConfirmed.length}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Active Services</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t("pro.activeServices")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold">{services.filter(s => s.is_active).length}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Revenue</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t("pro.revenue")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold text-primary">${bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent>
           </Card>
         </div>
 
         {/* Working Hours Summary */}
         <div className="mb-10">
-          <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><Clock className="h-5 w-5" /> Working Hours</h2>
+          <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><Clock className="h-5 w-5" /> {t("pro.workingHours")}</h2>
           <Card>
             <CardContent className="p-4">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -496,7 +496,7 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Calendar Section */}
-        <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><CalendarIcon className="h-5 w-5" /> Booking Calendar</h2>
+        <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><CalendarIcon className="h-5 w-5" /> {t("pro.bookingCalendar")}</h2>
         <div className="mb-10 grid gap-6 lg:grid-cols-[auto_1fr]">
           <Card className="w-fit">
             <CardContent className="p-4">
@@ -518,37 +518,37 @@ const ProfessionalDashboard = () => {
                 <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
                   <DialogTrigger asChild>
                     <Button variant="outline" size="sm">
-                      <Ban className="mr-1 h-3 w-3" /> Block Time
+                      <Ban className="mr-1 h-3 w-3" /> {t("pro.blockTime")}
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader><DialogTitle>Block Time on {format(selectedCalDate, "MMM d, yyyy")}</DialogTitle></DialogHeader>
+                    <DialogHeader><DialogTitle>{t("pro.blockTimeOn")} {format(selectedCalDate, "MMM d, yyyy")}</DialogTitle></DialogHeader>
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <Label>Start Time</Label>
+                          <Label>{t("pro.startTime")}</Label>
                           <Select value={blockForm.startTime} onValueChange={(v) => setBlockForm({ ...blockForm, startTime: v })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              {TIME_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                              {TIME_OPTIONS.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </div>
                         <div>
-                          <Label>End Time</Label>
+                          <Label>{t("pro.endTime")}</Label>
                           <Select value={blockForm.endTime} onValueChange={(v) => setBlockForm({ ...blockForm, endTime: v })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              {TIME_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                              {TIME_OPTIONS.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </div>
                       </div>
                       <div>
-                        <Label>Reason (optional)</Label>
-                        <Input value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} placeholder="e.g. Lunch break, Personal" />
+                        <Label>{t("pro.reasonOptional")}</Label>
+                        <Input value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} placeholder={t("pro.reasonPlaceholder")} />
                       </div>
-                      <Button onClick={saveBlockedTime} className="w-full">Block Time</Button>
+                      <Button onClick={saveBlockedTime} className="w-full">{t("pro.blockTime")}</Button>
                     </div>
                   </DialogContent>
                 </Dialog>
