@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,12 +18,21 @@ const FLAGS: Record<SupportedLanguage, string> = {
 const LanguageSwitcher = () => {
   const { i18n, t } = useTranslation();
   const current = (i18n.resolvedLanguage || i18n.language || "en").slice(0, 2) as SupportedLanguage;
+  const safeCurrent: SupportedLanguage = (SUPPORTED_LANGUAGES as readonly string[]).includes(current)
+    ? current
+    : "en";
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t("nav.language")}>
-          <Languages className="h-4 w-4" />
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("nav.language")}
+          className="h-9 gap-1.5 px-2"
+        >
+          <span className="text-base leading-none">{FLAGS[safeCurrent]}</span>
+          <span className="text-xs font-semibold uppercase tracking-wide">{safeCurrent}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
@@ -32,9 +40,12 @@ const LanguageSwitcher = () => {
           <DropdownMenuItem
             key={lng}
             onClick={() => i18n.changeLanguage(lng)}
-            className={current === lng ? "bg-accent font-semibold" : ""}
+            className={safeCurrent === lng ? "bg-accent font-semibold" : ""}
           >
             <span className="mr-2">{FLAGS[lng]}</span>
+            <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {lng}
+            </span>
             {t(`languages.${lng}`)}
           </DropdownMenuItem>
         ))}
