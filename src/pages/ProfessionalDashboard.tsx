@@ -82,8 +82,8 @@ const ProfessionalDashboard = () => {
     });
     if (!error && data?.ok) {
       toast({
-        title: "Booking cancelled",
-        description: data.refunded ? "A refund has been issued to the client." : "No payment to refund.",
+        title: t("booking.cancelled"),
+        description: data.refunded ? t("booking.refundedToClient") : t("booking.noRefund"),
       });
       fetchData();
       return;
@@ -94,10 +94,10 @@ const ProfessionalDashboard = () => {
       .update({ status: "cancelled" })
       .eq("id", bookingId);
     if (updateErr) {
-      toast({ title: "Could not cancel", description: updateErr.message, variant: "destructive" });
+      toast({ title: t("booking.couldNotCancel"), description: updateErr.message, variant: "destructive" });
       return;
     }
-    toast({ title: "Booking cancelled" });
+    toast({ title: t("booking.cancelled") });
     fetchData();
   };
 
