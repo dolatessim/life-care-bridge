@@ -15,6 +15,7 @@ import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, Hist
 import ProfessionalAnalytics from "@/components/ProfessionalAnalytics";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
+import { useTranslation } from "react-i18next";
 
 const CATEGORIES = ["Doctors", "Psychologists", "Nutritionists", "Physiotherapy"];
 
@@ -25,15 +26,9 @@ const TIME_OPTIONS = [
   "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00",
 ];
 
-const DAYS_OF_WEEK = [
-  { value: 0, label: "Sunday" },
-  { value: 1, label: "Monday" },
-  { value: 2, label: "Tuesday" },
-  { value: 3, label: "Wednesday" },
-  { value: 4, label: "Thursday" },
-  { value: 5, label: "Friday" },
-  { value: 6, label: "Saturday" },
-];
+const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+const DAY_SHORT_KEYS = ["sunShort", "monShort", "tueShort", "wedShort", "thuShort", "friShort", "satShort"] as const;
+const DAYS_OF_WEEK = DAY_KEYS.map((_, i) => ({ value: i }));
 
 type WorkingHour = {
   id?: string;
@@ -53,6 +48,10 @@ const DEFAULT_WORKING_HOURS: WorkingHour[] = DAYS_OF_WEEK.map((d) => ({
 const ProfessionalDashboard = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const tStatus = (s: string) => t(`status.${s}`, { defaultValue: s });
+  const dayLabel = (v: number) => t(`days.${DAY_KEYS[v]}`);
+  const dayShort = (v: number) => t(`days.${DAY_SHORT_KEYS[v]}`);
   const [profile, setProfile] = useState<any>(null);
   const [services, setServices] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
@@ -83,8 +82,8 @@ const ProfessionalDashboard = () => {
     });
     if (!error && data?.ok) {
       toast({
-        title: "Booking cancelled",
-        description: data.refunded ? "A refund has been issued to the client." : "No payment to refund.",
+        title: t("booking.cancelled"),
+        description: data.refunded ? t("booking.refundedToClient") : t("booking.noRefund"),
       });
       fetchData();
       return;
@@ -95,10 +94,10 @@ const ProfessionalDashboard = () => {
       .update({ status: "cancelled" })
       .eq("id", bookingId);
     if (updateErr) {
-      toast({ title: "Could not cancel", description: updateErr.message, variant: "destructive" });
+      toast({ title: t("booking.couldNotCancel"), description: updateErr.message, variant: "destructive" });
       return;
     }
-    toast({ title: "Booking cancelled" });
+    toast({ title: t("booking.cancelled") });
     fetchData();
   };
 
@@ -187,7 +186,7 @@ const ProfessionalDashboard = () => {
     endDate.setHours(eh, em, 0, 0);
 
     if (endDate <= startDate) {
-      toast({ title: "Invalid range", description: "End time must be after start time.", variant: "destructive" });
+      toast({ title: t("pro.invalidRange"), description: t("pro.invalidRangeDesc"), variant: "destructive" });
       return;
     }
 
@@ -199,9 +198,9 @@ const ProfessionalDashboard = () => {
     });
 
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Time blocked" });
+      toast({ title: t("pro.timeBlocked") });
       setBlockDialogOpen(false);
       setBlockForm({ startTime: "09:00", endTime: "10:00", reason: "" });
       fetchData();
@@ -210,7 +209,7 @@ const ProfessionalDashboard = () => {
 
   const deleteBlockedTime = async (id: string) => {
     await supabase.from("blocked_times").delete().eq("id", id);
-    toast({ title: "Block removed" });
+    toast({ title: t("pro.blockRemoved") });
     fetchData();
   };
 
@@ -240,9 +239,9 @@ const ProfessionalDashboard = () => {
     const { error } = await supabase.from("working_hours").insert(rows);
 
     if (error) {
-      toast({ title: "Error saving hours", description: error.message, variant: "destructive" });
+      toast({ title: t("pro.errorSavingHours"), description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Working hours saved" });
+      toast({ title: t("pro.hoursSaved") });
       setHoursDialogOpen(false);
       fetchData();
     }
@@ -261,7 +260,7 @@ const ProfessionalDashboard = () => {
         experience_years: parseInt(profileForm.experience_years) || 0,
       })
       .eq("id", profile.id);
-    toast({ title: "Profile updated" });
+    toast({ title: t("pro.profileUpdated") });
     setProfileDialogOpen(false);
     fetchData();
   };
@@ -274,19 +273,19 @@ const ProfessionalDashboard = () => {
     const duration = parseInt(form.duration_minutes);
 
     if (!name || name.length > 200) {
-      toast({ title: "Invalid name", description: "Service name is required (max 200 chars).", variant: "destructive" });
+      toast({ title: t("pro.invalidName"), description: t("pro.invalidNameDesc"), variant: "destructive" });
       return;
     }
     if (description.length > 2000) {
-      toast({ title: "Description too long", description: "Max 2000 characters.", variant: "destructive" });
+      toast({ title: t("pro.descTooLong"), description: t("pro.descTooLongDesc"), variant: "destructive" });
       return;
     }
     if (isNaN(price) || price <= 0 || price > 100000) {
-      toast({ title: "Invalid price", description: "Price must be between $0.01 and $100,000.", variant: "destructive" });
+      toast({ title: t("pro.invalidPrice"), description: t("pro.invalidPriceDesc"), variant: "destructive" });
       return;
     }
     if (isNaN(duration) || duration < 5 || duration > 480) {
-      toast({ title: "Invalid duration", description: "Duration must be between 5 and 480 minutes.", variant: "destructive" });
+      toast({ title: t("pro.invalidDuration"), description: t("pro.invalidDurationDesc"), variant: "destructive" });
       return;
     }
 
@@ -301,10 +300,10 @@ const ProfessionalDashboard = () => {
 
     if (editingService) {
       await supabase.from("services").update(payload).eq("id", editingService.id);
-      toast({ title: "Service updated" });
+      toast({ title: t("pro.serviceUpdated") });
     } else {
       await supabase.from("services").insert(payload);
-      toast({ title: "Service created" });
+      toast({ title: t("pro.serviceCreated") });
     }
     setDialogOpen(false);
     setEditingService(null);
@@ -314,7 +313,7 @@ const ProfessionalDashboard = () => {
 
   const deleteService = async (id: string) => {
     await supabase.from("services").delete().eq("id", id);
-    toast({ title: "Service deleted" });
+    toast({ title: t("pro.serviceDeleted") });
     fetchData();
   };
 
@@ -331,7 +330,7 @@ const ProfessionalDashboard = () => {
   };
 
   // Format time for display (HH:MM:SS -> HH:MM)
-  const formatTime = (t: string) => t.slice(0, 5);
+  const formatTime = (s: string) => s.slice(0, 5);
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
 
@@ -340,21 +339,21 @@ const ProfessionalDashboard = () => {
       <div className="container mx-auto px-4 py-12">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold font-serif">Professional Dashboard</h1>
-            <p className="text-muted-foreground">Manage your services and appointments</p>
+            <h1 className="text-3xl font-bold font-serif">{t("pro.title")}</h1>
+            <p className="text-muted-foreground">{t("pro.subtitle")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {/* Working Hours Dialog */}
             <Dialog open={hoursDialogOpen} onOpenChange={setHoursDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline"><Settings className="mr-1 h-4 w-4" /> Working Hours</Button>
+                <Button variant="outline"><Settings className="mr-1 h-4 w-4" /> {t("pro.workingHours")}</Button>
               </DialogTrigger>
               <DialogContent className="max-w-lg">
-                <DialogHeader><DialogTitle>Set Working Hours</DialogTitle></DialogHeader>
-                <p className="text-sm text-muted-foreground mb-4">Configure when clients can book appointments with you.</p>
+                <DialogHeader><DialogTitle>{t("pro.setWorkingHours")}</DialogTitle></DialogHeader>
+                <p className="text-sm text-muted-foreground mb-4">{t("pro.workingHoursHelp")}</p>
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {workingHours.map((wh) => {
-                    const dayLabel = DAYS_OF_WEEK.find((d) => d.value === wh.day_of_week)?.label || "";
+                    const label = dayLabel(wh.day_of_week);
                     return (
                       <div key={wh.day_of_week} className="flex items-center gap-3 rounded-lg border p-3">
                         <Switch
@@ -362,7 +361,7 @@ const ProfessionalDashboard = () => {
                           onCheckedChange={(v) => updateWorkingHour(wh.day_of_week, "is_enabled", v)}
                         />
                         <span className={`w-24 text-sm font-medium ${!wh.is_enabled ? "text-muted-foreground" : ""}`}>
-                          {dayLabel}
+                          {label}
                         </span>
                         {wh.is_enabled ? (
                           <div className="flex items-center gap-2 flex-1">
@@ -374,12 +373,12 @@ const ProfessionalDashboard = () => {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {TIME_OPTIONS.map((t) => (
-                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                {TIME_OPTIONS.map((opt) => (
+                                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
-                            <span className="text-muted-foreground text-xs">to</span>
+                            <span className="text-muted-foreground text-xs">{t("pro.to")}</span>
                             <Select
                               value={formatTime(wh.end_time)}
                               onValueChange={(v) => updateWorkingHour(wh.day_of_week, "end_time", v)}
@@ -388,56 +387,56 @@ const ProfessionalDashboard = () => {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {TIME_OPTIONS.map((t) => (
-                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                {TIME_OPTIONS.map((opt) => (
+                                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Closed</span>
+                          <span className="text-xs text-muted-foreground">{t("pro.closed")}</span>
                         )}
                       </div>
                     );
                   })}
                 </div>
                 <Button onClick={saveWorkingHours} className="w-full mt-4" disabled={savingHours}>
-                  {savingHours ? "Saving..." : "Save Working Hours"}
+                  {savingHours ? t("pro.saving") : t("pro.saveWorkingHours")}
                 </Button>
               </DialogContent>
             </Dialog>
 
             <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline"><Pencil className="mr-1 h-4 w-4" /> Edit Profile</Button>
+                <Button variant="outline"><Pencil className="mr-1 h-4 w-4" /> {t("pro.editProfile")}</Button>
               </DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>Edit Profile</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t("pro.editProfile")}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div><Label>Title</Label><Input value={profileForm.title} onChange={e => setProfileForm({...profileForm, title: e.target.value})} placeholder="e.g. Clinical Psychologist" /></div>
-                  <div><Label>Specialty</Label><Input value={profileForm.specialty} onChange={e => setProfileForm({...profileForm, specialty: e.target.value})} placeholder="e.g. Cognitive Behavioral Therapy" /></div>
-                  <div><Label>Location</Label><Input value={profileForm.location} onChange={e => setProfileForm({...profileForm, location: e.target.value})} placeholder="e.g. New York, NY" /></div>
-                  <div><Label>Years of Experience</Label><Input type="number" value={profileForm.experience_years} onChange={e => setProfileForm({...profileForm, experience_years: e.target.value})} /></div>
-                  <div><Label>Bio</Label><Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} placeholder="Tell clients about yourself..." /></div>
-                  <Button onClick={saveProfile} className="w-full">Save Profile</Button>
+                  <div><Label>{t("pro.profileTitle")}</Label><Input value={profileForm.title} onChange={e => setProfileForm({...profileForm, title: e.target.value})} placeholder={t("pro.profilePlaceholderTitle")} /></div>
+                  <div><Label>{t("pro.profileSpecialty")}</Label><Input value={profileForm.specialty} onChange={e => setProfileForm({...profileForm, specialty: e.target.value})} placeholder={t("pro.profilePlaceholderSpecialty")} /></div>
+                  <div><Label>{t("pro.profileLocation")}</Label><Input value={profileForm.location} onChange={e => setProfileForm({...profileForm, location: e.target.value})} placeholder={t("pro.profilePlaceholderLocation")} /></div>
+                  <div><Label>{t("pro.profileExperience")}</Label><Input type="number" value={profileForm.experience_years} onChange={e => setProfileForm({...profileForm, experience_years: e.target.value})} /></div>
+                  <div><Label>{t("pro.profileBio")}</Label><Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} placeholder={t("pro.profilePlaceholderBio")} /></div>
+                  <Button onClick={saveProfile} className="w-full">{t("pro.saveProfile")}</Button>
                 </div>
               </DialogContent>
             </Dialog>
             <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditingService(null); }}>
               <DialogTrigger asChild>
-                <Button><Plus className="mr-1 h-4 w-4" /> Add Service</Button>
+                <Button><Plus className="mr-1 h-4 w-4" /> {t("pro.addService")}</Button>
               </DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>{editingService ? "Edit Service" : "Add Service"}</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{editingService ? t("pro.editService") : t("pro.addService")}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div><Label>Name</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="e.g. Initial Consultation" /></div>
-                  <div><Label>Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder="Describe this service..." /></div>
+                  <div><Label>{t("pro.serviceName")}</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder={t("pro.serviceNamePlaceholder")} /></div>
+                  <div><Label>{t("pro.serviceDescription")}</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder={t("pro.serviceDescPlaceholder")} /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>Price ($)</Label><Input type="number" value={form.price} onChange={e => setForm({...form, price: e.target.value})} placeholder="0.00" /></div>
-                    <div><Label>Duration (min)</Label><Input type="number" value={form.duration_minutes} onChange={e => setForm({...form, duration_minutes: e.target.value})} /></div>
+                    <div><Label>{t("pro.servicePrice")}</Label><Input type="number" value={form.price} onChange={e => setForm({...form, price: e.target.value})} placeholder="0.00" /></div>
+                    <div><Label>{t("pro.serviceDuration")}</Label><Input type="number" value={form.duration_minutes} onChange={e => setForm({...form, duration_minutes: e.target.value})} /></div>
                   </div>
                   <div>
-                    <Label>Category</Label>
+                    <Label>{t("pro.serviceCategory")}</Label>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {CATEGORIES.map(c => (
                         <button key={c} type="button" onClick={() => setForm({...form, category: c})}
@@ -446,7 +445,7 @@ const ProfessionalDashboard = () => {
                       ))}
                     </div>
                   </div>
-                  <Button onClick={saveService} className="w-full">{editingService ? "Update" : "Create"} Service</Button>
+                  <Button onClick={saveService} className="w-full">{editingService ? t("pro.updateService") : t("pro.createService")}</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -456,38 +455,37 @@ const ProfessionalDashboard = () => {
         {/* Stats */}
         <div className="mb-10 grid gap-4 md:grid-cols-4">
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><History className="h-4 w-4" /> Past Bookings</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><History className="h-4 w-4" /> {t("pro.pastBookings")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold">{pastBookings.length}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarCheck className="h-4 w-4" /> Upcoming</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarCheck className="h-4 w-4" /> {t("pro.upcomingStat")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold">{futureConfirmed.length}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Active Services</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t("pro.activeServices")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold">{services.filter(s => s.is_active).length}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Revenue</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t("pro.revenue")}</CardTitle></CardHeader>
             <CardContent><p className="text-3xl font-bold text-primary">${bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent>
           </Card>
         </div>
 
         {/* Working Hours Summary */}
         <div className="mb-10">
-          <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><Clock className="h-5 w-5" /> Working Hours</h2>
+          <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><Clock className="h-5 w-5" /> {t("pro.workingHours")}</h2>
           <Card>
             <CardContent className="p-4">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {workingHours.map((wh) => {
-                  const dayLabel = DAYS_OF_WEEK.find((d) => d.value === wh.day_of_week)?.label || "";
                   return (
                     <div key={wh.day_of_week} className={`flex items-center gap-2 rounded-md p-2 text-sm ${wh.is_enabled ? "" : "opacity-50"}`}>
-                      <span className="font-medium w-20">{dayLabel.slice(0, 3)}</span>
+                      <span className="font-medium w-20">{dayShort(wh.day_of_week)}</span>
                       {wh.is_enabled ? (
                         <span className="text-muted-foreground">{formatTime(wh.start_time)} – {formatTime(wh.end_time)}</span>
                       ) : (
-                        <span className="text-muted-foreground italic">Closed</span>
+                        <span className="text-muted-foreground italic">{t("pro.closed")}</span>
                       )}
                     </div>
                   );
@@ -498,7 +496,7 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Calendar Section */}
-        <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><CalendarIcon className="h-5 w-5" /> Booking Calendar</h2>
+        <h2 className="mb-4 text-xl font-semibold font-serif flex items-center gap-2"><CalendarIcon className="h-5 w-5" /> {t("pro.bookingCalendar")}</h2>
         <div className="mb-10 grid gap-6 lg:grid-cols-[auto_1fr]">
           <Card className="w-fit">
             <CardContent className="p-4">
@@ -520,37 +518,37 @@ const ProfessionalDashboard = () => {
                 <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
                   <DialogTrigger asChild>
                     <Button variant="outline" size="sm">
-                      <Ban className="mr-1 h-3 w-3" /> Block Time
+                      <Ban className="mr-1 h-3 w-3" /> {t("pro.blockTime")}
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader><DialogTitle>Block Time on {format(selectedCalDate, "MMM d, yyyy")}</DialogTitle></DialogHeader>
+                    <DialogHeader><DialogTitle>{t("pro.blockTimeOn")} {format(selectedCalDate, "MMM d, yyyy")}</DialogTitle></DialogHeader>
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <Label>Start Time</Label>
+                          <Label>{t("pro.startTime")}</Label>
                           <Select value={blockForm.startTime} onValueChange={(v) => setBlockForm({ ...blockForm, startTime: v })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              {TIME_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                              {TIME_OPTIONS.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </div>
                         <div>
-                          <Label>End Time</Label>
+                          <Label>{t("pro.endTime")}</Label>
                           <Select value={blockForm.endTime} onValueChange={(v) => setBlockForm({ ...blockForm, endTime: v })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              {TIME_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                              {TIME_OPTIONS.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </div>
                       </div>
                       <div>
-                        <Label>Reason (optional)</Label>
-                        <Input value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} placeholder="e.g. Lunch break, Personal" />
+                        <Label>{t("pro.reasonOptional")}</Label>
+                        <Input value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} placeholder={t("pro.reasonPlaceholder")} />
                       </div>
-                      <Button onClick={saveBlockedTime} className="w-full">Block Time</Button>
+                      <Button onClick={saveBlockedTime} className="w-full">{t("pro.blockTime")}</Button>
                     </div>
                   </DialogContent>
                 </Dialog>
@@ -565,7 +563,7 @@ const ProfessionalDashboard = () => {
                       <div className="flex items-center gap-2">
                         <Ban className="h-4 w-4 text-destructive" />
                         <div>
-                          <p className="text-sm font-medium text-destructive">Blocked</p>
+                          <p className="text-sm font-medium text-destructive">{t("pro.blocked")}</p>
                           <p className="text-xs text-muted-foreground">
                             {format(new Date(bt.start_time), "h:mm a")} – {format(new Date(bt.end_time), "h:mm a")}
                             {bt.reason && ` · ${bt.reason}`}
@@ -581,7 +579,7 @@ const ProfessionalDashboard = () => {
               )}
 
               {bookingsOnDate.length === 0 && blockedOnDate.length === 0 ? (
-                <p className="py-8 text-center text-muted-foreground">No bookings or blocks on this day</p>
+                <p className="py-8 text-center text-muted-foreground">{t("pro.noEventsThisDay")}</p>
               ) : bookingsOnDate.length > 0 ? (
                 <div className="space-y-3">
                   {bookingsOnDate
@@ -589,28 +587,28 @@ const ProfessionalDashboard = () => {
                     .map((b) => (
                       <div key={b.id} className="flex items-center justify-between rounded-lg border p-3">
                         <div>
-                          <p className="font-semibold">{b.services?.name || "Service"}</p>
+                          <p className="font-semibold">{b.services?.name || t("common.service")}</p>
                           <p className="flex items-center gap-1 text-sm text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {format(new Date(b.scheduled_at), "h:mm a")}
                             {" · "}
-                            {b.services?.duration_minutes || 60} min
+                            {b.services?.duration_minutes || 60} {t("common.min")}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold">${b.total_amount}</span>
                           <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
-                            {b.status === "cancelled" ? "cancelled" : b.status === "completed" ? "completed" : b.payment_status}
+                            {b.status === "cancelled" ? tStatus("cancelled") : b.status === "completed" ? tStatus("completed") : tStatus(b.payment_status)}
                           </Badge>
                           {b.status === "pending" && (
                             <div className="flex gap-1">
                               <Button size="sm" variant="default" className="h-7 text-xs" onClick={async () => {
                                 await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
-                                toast({ title: "Booking confirmed" }); fetchData();
-                              }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
+                                toast({ title: t("booking.confirmed") }); fetchData();
+                              }}><Check className="h-3 w-3 mr-1" /> {t("booking.confirmShort")}</Button>
                               <Button size="sm" variant="destructive" className="h-7 text-xs"
                                 onClick={() => {
-                                  if (confirm("Cancel this booking? If it has been paid, the client will be refunded in full.")) {
+                                  if (confirm(t("booking.cancelPrompt"))) {
                                     cancelBookingWithRefund(b.id);
                                   }
                                 }}><X className="h-3 w-3" /></Button>
@@ -620,11 +618,11 @@ const ProfessionalDashboard = () => {
                             <div className="flex gap-1">
                               <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
                                 await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
-                                toast({ title: "Booking completed" }); fetchData();
-                              }}>Complete</Button>
+                                toast({ title: t("booking.completed") }); fetchData();
+                              }}>{t("booking.complete")}</Button>
                               <Button size="sm" variant="destructive" className="h-7 text-xs"
                                 onClick={() => {
-                                  if (confirm("Cancel this booking? The client will be refunded in full.")) {
+                                  if (confirm(t("booking.cancelPromptConfirmed"))) {
                                     cancelBookingWithRefund(b.id);
                                   }
                                 }}><X className="h-3 w-3" /></Button>
@@ -640,9 +638,9 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Services */}
-        <h2 className="mb-4 text-xl font-semibold font-serif">Your Services</h2>
+        <h2 className="mb-4 text-xl font-semibold font-serif">{t("pro.yourServices")}</h2>
         {services.length === 0 ? (
-          <Card className="py-12 text-center"><p className="text-muted-foreground">No services yet. Add your first service to get started.</p></Card>
+          <Card className="py-12 text-center"><p className="text-muted-foreground">{t("pro.noServices")}</p></Card>
         ) : (
           <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {services.map(s => (
@@ -659,7 +657,7 @@ const ProfessionalDashboard = () => {
                   <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{s.description}</p>
                   <div className="mt-3 flex items-center gap-3 text-sm">
                     <span className="flex items-center gap-1 font-semibold text-primary"><DollarSign className="h-3 w-3" />{s.price}</span>
-                    <span className="text-muted-foreground">{s.duration_minutes} min</span>
+                    <span className="text-muted-foreground">{s.duration_minutes} {t("common.min")}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -673,16 +671,16 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Recent Bookings List */}
-        <h2 className="mb-4 text-xl font-semibold font-serif">All Bookings</h2>
+        <h2 className="mb-4 text-xl font-semibold font-serif">{t("pro.allBookings")}</h2>
         {bookings.length === 0 ? (
-          <Card className="py-12 text-center"><p className="text-muted-foreground">No bookings yet.</p></Card>
+          <Card className="py-12 text-center"><p className="text-muted-foreground">{t("pro.noBookings")}</p></Card>
         ) : (
           <div className="space-y-3">
             {bookings.map(b => (
               <Card key={b.id}>
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
-                    <p className="font-semibold">{b.services?.name || "Service"}</p>
+                    <p className="font-semibold">{b.services?.name || t("common.service")}</p>
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
                       <CalendarIcon className="h-3 w-3" />
                       {b.scheduled_at
@@ -693,17 +691,17 @@ const ProfessionalDashboard = () => {
                   <div className="flex items-center gap-3">
                     <span className="font-semibold">${b.total_amount}</span>
                     <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
-                      {b.status === "cancelled" ? "cancelled" : b.status === "completed" ? "completed" : b.payment_status}
+                      {b.status === "cancelled" ? tStatus("cancelled") : b.status === "completed" ? tStatus("completed") : tStatus(b.payment_status)}
                     </Badge>
                     {b.status === "pending" && (
                       <div className="flex gap-1">
                         <Button size="sm" variant="default" className="h-7 text-xs" onClick={async () => {
                           await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
-                          toast({ title: "Booking confirmed" }); fetchData();
-                        }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
+                          toast({ title: t("booking.confirmed") }); fetchData();
+                        }}><Check className="h-3 w-3 mr-1" /> {t("booking.confirmShort")}</Button>
                         <Button size="sm" variant="destructive" className="h-7 text-xs"
                           onClick={() => {
-                            if (confirm("Cancel this booking? If it has been paid, the client will be refunded in full.")) {
+                            if (confirm(t("booking.cancelPrompt"))) {
                               cancelBookingWithRefund(b.id);
                             }
                           }}><X className="h-3 w-3" /></Button>
@@ -713,11 +711,11 @@ const ProfessionalDashboard = () => {
                       <div className="flex gap-1">
                         <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
                           await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
-                          toast({ title: "Booking completed" }); fetchData();
-                        }}>Complete</Button>
+                          toast({ title: t("booking.completed") }); fetchData();
+                        }}>{t("booking.complete")}</Button>
                         <Button size="sm" variant="destructive" className="h-7 text-xs"
                           onClick={() => {
-                            if (confirm("Cancel this booking? The client will be refunded in full.")) {
+                            if (confirm(t("booking.cancelPromptConfirmed"))) {
                               cancelBookingWithRefund(b.id);
                             }
                           }}><X className="h-3 w-3" /></Button>
