@@ -563,7 +563,7 @@ const ProfessionalDashboard = () => {
                       <div className="flex items-center gap-2">
                         <Ban className="h-4 w-4 text-destructive" />
                         <div>
-                          <p className="text-sm font-medium text-destructive">Blocked</p>
+                          <p className="text-sm font-medium text-destructive">{t("pro.blocked")}</p>
                           <p className="text-xs text-muted-foreground">
                             {format(new Date(bt.start_time), "h:mm a")} – {format(new Date(bt.end_time), "h:mm a")}
                             {bt.reason && ` · ${bt.reason}`}
@@ -579,7 +579,7 @@ const ProfessionalDashboard = () => {
               )}
 
               {bookingsOnDate.length === 0 && blockedOnDate.length === 0 ? (
-                <p className="py-8 text-center text-muted-foreground">No bookings or blocks on this day</p>
+                <p className="py-8 text-center text-muted-foreground">{t("pro.noEventsThisDay")}</p>
               ) : bookingsOnDate.length > 0 ? (
                 <div className="space-y-3">
                   {bookingsOnDate
@@ -587,28 +587,28 @@ const ProfessionalDashboard = () => {
                     .map((b) => (
                       <div key={b.id} className="flex items-center justify-between rounded-lg border p-3">
                         <div>
-                          <p className="font-semibold">{b.services?.name || "Service"}</p>
+                          <p className="font-semibold">{b.services?.name || t("common.service")}</p>
                           <p className="flex items-center gap-1 text-sm text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {format(new Date(b.scheduled_at), "h:mm a")}
                             {" · "}
-                            {b.services?.duration_minutes || 60} min
+                            {b.services?.duration_minutes || 60} {t("common.min")}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold">${b.total_amount}</span>
                           <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
-                            {b.status === "cancelled" ? "cancelled" : b.status === "completed" ? "completed" : b.payment_status}
+                            {b.status === "cancelled" ? tStatus("cancelled") : b.status === "completed" ? tStatus("completed") : tStatus(b.payment_status)}
                           </Badge>
                           {b.status === "pending" && (
                             <div className="flex gap-1">
                               <Button size="sm" variant="default" className="h-7 text-xs" onClick={async () => {
                                 await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
-                                toast({ title: "Booking confirmed" }); fetchData();
-                              }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
+                                toast({ title: t("booking.confirmed") }); fetchData();
+                              }}><Check className="h-3 w-3 mr-1" /> {t("booking.confirmShort")}</Button>
                               <Button size="sm" variant="destructive" className="h-7 text-xs"
                                 onClick={() => {
-                                  if (confirm("Cancel this booking? If it has been paid, the client will be refunded in full.")) {
+                                  if (confirm(t("booking.cancelPrompt"))) {
                                     cancelBookingWithRefund(b.id);
                                   }
                                 }}><X className="h-3 w-3" /></Button>
@@ -618,11 +618,11 @@ const ProfessionalDashboard = () => {
                             <div className="flex gap-1">
                               <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
                                 await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
-                                toast({ title: "Booking completed" }); fetchData();
-                              }}>Complete</Button>
+                                toast({ title: t("booking.completed") }); fetchData();
+                              }}>{t("booking.complete")}</Button>
                               <Button size="sm" variant="destructive" className="h-7 text-xs"
                                 onClick={() => {
-                                  if (confirm("Cancel this booking? The client will be refunded in full.")) {
+                                  if (confirm(t("booking.cancelPromptConfirmed"))) {
                                     cancelBookingWithRefund(b.id);
                                   }
                                 }}><X className="h-3 w-3" /></Button>
@@ -638,9 +638,9 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Services */}
-        <h2 className="mb-4 text-xl font-semibold font-serif">Your Services</h2>
+        <h2 className="mb-4 text-xl font-semibold font-serif">{t("pro.yourServices")}</h2>
         {services.length === 0 ? (
-          <Card className="py-12 text-center"><p className="text-muted-foreground">No services yet. Add your first service to get started.</p></Card>
+          <Card className="py-12 text-center"><p className="text-muted-foreground">{t("pro.noServices")}</p></Card>
         ) : (
           <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {services.map(s => (
@@ -657,7 +657,7 @@ const ProfessionalDashboard = () => {
                   <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{s.description}</p>
                   <div className="mt-3 flex items-center gap-3 text-sm">
                     <span className="flex items-center gap-1 font-semibold text-primary"><DollarSign className="h-3 w-3" />{s.price}</span>
-                    <span className="text-muted-foreground">{s.duration_minutes} min</span>
+                    <span className="text-muted-foreground">{s.duration_minutes} {t("common.min")}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -671,16 +671,16 @@ const ProfessionalDashboard = () => {
         </div>
 
         {/* Recent Bookings List */}
-        <h2 className="mb-4 text-xl font-semibold font-serif">All Bookings</h2>
+        <h2 className="mb-4 text-xl font-semibold font-serif">{t("pro.allBookings")}</h2>
         {bookings.length === 0 ? (
-          <Card className="py-12 text-center"><p className="text-muted-foreground">No bookings yet.</p></Card>
+          <Card className="py-12 text-center"><p className="text-muted-foreground">{t("pro.noBookings")}</p></Card>
         ) : (
           <div className="space-y-3">
             {bookings.map(b => (
               <Card key={b.id}>
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
-                    <p className="font-semibold">{b.services?.name || "Service"}</p>
+                    <p className="font-semibold">{b.services?.name || t("common.service")}</p>
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
                       <CalendarIcon className="h-3 w-3" />
                       {b.scheduled_at
@@ -691,17 +691,17 @@ const ProfessionalDashboard = () => {
                   <div className="flex items-center gap-3">
                     <span className="font-semibold">${b.total_amount}</span>
                     <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
-                      {b.status === "cancelled" ? "cancelled" : b.status === "completed" ? "completed" : b.payment_status}
+                      {b.status === "cancelled" ? tStatus("cancelled") : b.status === "completed" ? tStatus("completed") : tStatus(b.payment_status)}
                     </Badge>
                     {b.status === "pending" && (
                       <div className="flex gap-1">
                         <Button size="sm" variant="default" className="h-7 text-xs" onClick={async () => {
                           await supabase.from("bookings").update({ status: "confirmed" }).eq("id", b.id);
-                          toast({ title: "Booking confirmed" }); fetchData();
-                        }}><Check className="h-3 w-3 mr-1" /> Confirm</Button>
+                          toast({ title: t("booking.confirmed") }); fetchData();
+                        }}><Check className="h-3 w-3 mr-1" /> {t("booking.confirmShort")}</Button>
                         <Button size="sm" variant="destructive" className="h-7 text-xs"
                           onClick={() => {
-                            if (confirm("Cancel this booking? If it has been paid, the client will be refunded in full.")) {
+                            if (confirm(t("booking.cancelPrompt"))) {
                               cancelBookingWithRefund(b.id);
                             }
                           }}><X className="h-3 w-3" /></Button>
@@ -711,11 +711,11 @@ const ProfessionalDashboard = () => {
                       <div className="flex gap-1">
                         <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
                           await supabase.from("bookings").update({ status: "completed" }).eq("id", b.id);
-                          toast({ title: "Booking completed" }); fetchData();
-                        }}>Complete</Button>
+                          toast({ title: t("booking.completed") }); fetchData();
+                        }}>{t("booking.complete")}</Button>
                         <Button size="sm" variant="destructive" className="h-7 text-xs"
                           onClick={() => {
-                            if (confirm("Cancel this booking? The client will be refunded in full.")) {
+                            if (confirm(t("booking.cancelPromptConfirmed"))) {
                               cancelBookingWithRefund(b.id);
                             }
                           }}><X className="h-3 w-3" /></Button>
