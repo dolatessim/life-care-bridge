@@ -15,6 +15,7 @@ import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, Hist
 import ProfessionalAnalytics from "@/components/ProfessionalAnalytics";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
+import { useTranslation } from "react-i18next";
 
 const CATEGORIES = ["Doctors", "Psychologists", "Nutritionists", "Physiotherapy"];
 
@@ -25,15 +26,9 @@ const TIME_OPTIONS = [
   "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00",
 ];
 
-const DAYS_OF_WEEK = [
-  { value: 0, label: "Sunday" },
-  { value: 1, label: "Monday" },
-  { value: 2, label: "Tuesday" },
-  { value: 3, label: "Wednesday" },
-  { value: 4, label: "Thursday" },
-  { value: 5, label: "Friday" },
-  { value: 6, label: "Saturday" },
-];
+const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+const DAY_SHORT_KEYS = ["sunShort", "monShort", "tueShort", "wedShort", "thuShort", "friShort", "satShort"] as const;
+const DAYS_OF_WEEK = DAY_KEYS.map((_, i) => ({ value: i }));
 
 type WorkingHour = {
   id?: string;
