@@ -353,7 +353,7 @@ const ProfessionalDashboard = () => {
                 <p className="text-sm text-muted-foreground mb-4">Configure when clients can book appointments with you.</p>
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {workingHours.map((wh) => {
-                    const dayLabel = DAYS_OF_WEEK.find((d) => d.value === wh.day_of_week)?.label || "";
+                    const label = dayLabel(wh.day_of_week);
                     return (
                       <div key={wh.day_of_week} className="flex items-center gap-3 rounded-lg border p-3">
                         <Switch
@@ -361,7 +361,7 @@ const ProfessionalDashboard = () => {
                           onCheckedChange={(v) => updateWorkingHour(wh.day_of_week, "is_enabled", v)}
                         />
                         <span className={`w-24 text-sm font-medium ${!wh.is_enabled ? "text-muted-foreground" : ""}`}>
-                          {dayLabel}
+                          {label}
                         </span>
                         {wh.is_enabled ? (
                           <div className="flex items-center gap-2 flex-1">
@@ -479,14 +479,13 @@ const ProfessionalDashboard = () => {
             <CardContent className="p-4">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {workingHours.map((wh) => {
-                  const dayLabel = DAYS_OF_WEEK.find((d) => d.value === wh.day_of_week)?.label || "";
                   return (
                     <div key={wh.day_of_week} className={`flex items-center gap-2 rounded-md p-2 text-sm ${wh.is_enabled ? "" : "opacity-50"}`}>
-                      <span className="font-medium w-20">{dayLabel.slice(0, 3)}</span>
+                      <span className="font-medium w-20">{dayShort(wh.day_of_week)}</span>
                       {wh.is_enabled ? (
                         <span className="text-muted-foreground">{formatTime(wh.start_time)} – {formatTime(wh.end_time)}</span>
                       ) : (
-                        <span className="text-muted-foreground italic">Closed</span>
+                        <span className="text-muted-foreground italic">{t("pro.closed")}</span>
                       )}
                     </div>
                   );
