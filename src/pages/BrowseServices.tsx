@@ -28,7 +28,7 @@ interface ServiceRow {
   reviewCount?: number;
 }
 
-const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers"];
+const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers", "Occupational Therapists", "Dermocosmetics", "Osteopaths"];
 
 const BrowseServices = () => {
   const [searchParams] = useSearchParams();

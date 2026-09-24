@@ -87,12 +87,19 @@ const Auth = () => {
               await new Promise(r => setTimeout(r, 1000));
               const { data: session } = await supabase.auth.getSession();
               if (session?.session) {
-                const { data, error: fnError } = await supabase.functions.invoke("create-connect-account");
-                if (data?.url) {
-                  window.location.href = data.url;
-                  return;
+                const { data: roleRow } = await supabase
+                  .from("user_roles").select("role")
+                  .eq("user_id", session.session.user.id).eq("role", "professional").maybeSingle();
+                if (!roleRow) continue; // role not assigned yet, retry
+                try {
+                  const { data } = await supabase.functions.invoke("create-connect-account");
+                  if (data?.url) {
+                    window.location.href = data.url;
+                    return;
+                  }
+                } catch {
+                  // fall through to retry / dashboard message
                 }
-                if (fnError) console.error("Connect error:", fnError);
               }
             }
             toast({ title: "Check your email", description: "Please verify your email, then complete Stripe onboarding from your dashboard." });

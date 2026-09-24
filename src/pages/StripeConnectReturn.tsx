@@ -45,8 +45,13 @@ const StripeConnectReturn = () => {
             <>
               <p className="text-muted-foreground">Your Stripe onboarding isn't complete yet. Please finish setting up your account to receive payments.</p>
               <Button onClick={async () => {
-                const { data } = await supabase.functions.invoke("create-connect-account");
-                if (data?.url) window.location.href = data.url;
+                try {
+                  const { data, error } = await supabase.functions.invoke("create-connect-account");
+                  if (data?.url) window.location.href = data.url;
+                  else if (error) alert("Payment setup is only available for professional accounts.");
+                } catch {
+                  alert("Could not start payment setup. Please try again.");
+                }
               }} className="w-full">
                 Continue Onboarding
               </Button>
