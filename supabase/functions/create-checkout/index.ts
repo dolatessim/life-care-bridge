@@ -179,13 +179,16 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "http://localhost:3000";
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams: Record<string, unknown> = {
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
+      // Portuguese market: prices are charged in EUR, which MB WAY and
+      // Multibanco require as the presentment currency.
+      currency: "eur",
       line_items: [
         {
           price_data: {
-            currency: "usd",
+            currency: "eur",
             product_data: {
               name: "Health Service Booking",
               // Don't expose service ID in product description
@@ -211,7 +214,25 @@ serve(async (req) => {
         base_price: serverPrice.toFixed(2),
         scheduled_at: scheduledAt,
       },
-    });
+    };
+
+    // Portuguese local payment methods. MB WAY confirms instantly; Multibanco
+    // generates an ATM/homebanking reference and confirms asynchronously
+    // (handled by the stripe-webhook function).
+    const PT_METHODS = ["card", "mb_way", "multibanco"];
+
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create({
+        ...sessionParams,
+        payment_method_types: PT_METHODS,
+      } as any);
+    } catch (e) {
+      // If MB WAY / Multibanco aren't activated on the Stripe account yet,
+      // fall back to whatever methods the account has enabled.
+      console.error("Checkout with PT payment methods failed, falling back:", (e as Error).message);
+      session = await stripe.checkout.sessions.create(sessionParams as any);
+    }
 
     // Create booking record
     const { data: bookingRecord } = await supabaseAdmin.from("bookings").insert({
