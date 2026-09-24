@@ -63,7 +63,10 @@
       "psychologists": "Psicólogos", "psychologistsDesc": "Saúde mental e terapia",
       "nutritionists": "Nutricionistas", "nutritionistsDesc": "Dieta e planos de bem-estar",
       "physiotherapy": "Fisioterapia", "physiotherapyDesc": "Recuperação e reabilitação",
-      "personalTrainers": "Personal Trainers", "personalTrainersDesc": "Treino físico e força"
+      "personalTrainers": "Personal Trainers", "personalTrainersDesc": "Treino físico e força",
+      "occupationalTherapists": "Terapeutas Ocupacionais", "occupationalTherapistsDesc": "Autonomia e atividades diárias",
+      "dermocosmetics": "Dermocosmética", "dermocosmeticsDesc": "Cuidados da pele e estética",
+      "osteopaths": "Osteopatas", "osteopathsDesc": "Terapia manual e alinhamento corporal"
     },
     "whyTitle": "Por que HealthConnect",
     "builtOnTrust": "Construído na Confiança",

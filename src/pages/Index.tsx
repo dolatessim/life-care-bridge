@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Heart, Shield, Users, ArrowRight, Stethoscope, Brain, Apple, Dumbbell, CheckCircle2 } from "lucide-react";
+import { Heart, Shield, Users, ArrowRight, Stethoscope, Brain, Apple, Dumbbell, CheckCircle2, Hand, Sparkles, Bone } from "lucide-react";
 import heroImage from "@/assets/hero-health.jpg";
 
 const Index = () => {
@@ -13,6 +13,9 @@ const Index = () => {
     { icon: Apple, key: "nutritionists", slug: "nutritionists", color: "bg-green-500/10 text-green-600 dark:text-green-400" },
     { icon: Heart, key: "physiotherapy", slug: "physiotherapy", color: "bg-rose-500/10 text-rose-600 dark:text-rose-400" },
     { icon: Dumbbell, key: "personalTrainers", slug: "personal trainers", color: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+    { icon: Hand, key: "occupationalTherapists", slug: "occupational therapists", color: "bg-teal-500/10 text-teal-600 dark:text-teal-400" },
+    { icon: Sparkles, key: "dermocosmetics", slug: "dermocosmetics", color: "bg-pink-500/10 text-pink-600 dark:text-pink-400" },
+    { icon: Bone, key: "osteopaths", slug: "osteopaths", color: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
   ];
 
   const stats = [
@@ -75,7 +78,7 @@ const Index = () => {
           <h2 className="mb-3 text-3xl font-bold font-display">{t("home.findRightSpecialist")}</h2>
           <p className="text-muted-foreground">{t("home.browseBySpecialty")}</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map(({ icon: Icon, key, slug, color }) => (
             <Link
               key={key}

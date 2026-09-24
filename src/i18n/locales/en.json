@@ -63,7 +63,10 @@
       "psychologists": "Psychologists", "psychologistsDesc": "Mental health & therapy",
       "nutritionists": "Nutritionists", "nutritionistsDesc": "Diet & wellness plans",
       "physiotherapy": "Physiotherapy", "physiotherapyDesc": "Recovery & rehabilitation",
-      "personalTrainers": "Personal Trainers", "personalTrainersDesc": "Fitness & strength coaching"
+      "personalTrainers": "Personal Trainers", "personalTrainersDesc": "Fitness & strength coaching",
+      "occupationalTherapists": "Occupational Therapists", "occupationalTherapistsDesc": "Daily living & functional independence",
+      "dermocosmetics": "Dermocosmetics", "dermocosmeticsDesc": "Skin care & aesthetic treatments",
+      "osteopaths": "Osteopaths", "osteopathsDesc": "Manual therapy & body alignment"
     },
     "whyTitle": "Why HealthConnect",
     "builtOnTrust": "Built on Trust",
