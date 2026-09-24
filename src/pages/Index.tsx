@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Heart, Shield, Users, ArrowRight, Stethoscope, Brain, Apple, Dumbbell, CheckCircle2, Hand, Sparkles, Bone } from "lucide-react";
+import { Heart, Shield, Users, ArrowRight, Brain, Apple, Dumbbell, CheckCircle2, Hand, Sparkles, Bone } from "lucide-react";
 import heroImage from "@/assets/hero-health.jpg";
 
 const Index = () => {
