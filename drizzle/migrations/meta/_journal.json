@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790287887612,
+      "tag": "0000_restore_has_role_execute",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790287997273,
+      "tag": "0001_admin_and_self_profile_views",
+      "breakpoints": true
+    }
+  ]
+}

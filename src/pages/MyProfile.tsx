@@ -25,7 +25,7 @@ const MyProfile = () => {
   useEffect(() => {
     if (!user) return;
     const fetchProfile = async () => {
-      const { data } = await supabase.from("profiles").select("full_name, phone, avatar_url").eq("user_id", user.id).single();
+      const { data } = await supabase.from("profiles_self").select("full_name, phone, avatar_url").eq("user_id", user.id).maybeSingle();
       if (data) setProfile({ full_name: data.full_name || "", phone: data.phone || "", avatar_url: data.avatar_url || "" });
       setLoading(false);
     };
