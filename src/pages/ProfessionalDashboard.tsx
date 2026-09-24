@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-const CATEGORIES = ["Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers", "Occupational Therapists", "Dermocosmetics", "Osteopaths"];
+const CATEGORIES = ["Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers", "Occupational Therapists", "Dermocosmetics", "Osteopaths"];
 
 const TIME_OPTIONS = [
   "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
