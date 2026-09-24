@@ -60,7 +60,7 @@ const ProfessionalDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Psychologists" });
+  const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors" });
   const [selectedCalDate, setSelectedCalDate] = useState<Date>(new Date());
 
   // Block time form
