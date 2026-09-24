@@ -66,8 +66,8 @@ const AdminDashboard = () => {
 
   const fetchAll = async () => {
     const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes, auditRes] = await Promise.all([
-      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-      supabase.from("professional_profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("profiles_admin").select("*").order("created_at", { ascending: false }),
+      supabase.from("professional_profiles_admin").select("*").order("created_at", { ascending: false }),
       supabase.from("services").select("*, professional_profiles(title, user_id)").order("created_at", { ascending: false }),
       supabase.from("bookings").select("*, services(name, price, category)").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
