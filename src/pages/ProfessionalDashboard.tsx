@@ -307,7 +307,7 @@ const ProfessionalDashboard = () => {
     }
     setDialogOpen(false);
     setEditingService(null);
-    setForm({ name: "", description: "", price: "", duration_minutes: "60", category: "Psychologists" });
+    setForm({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors" });
     fetchData();
   };
 
