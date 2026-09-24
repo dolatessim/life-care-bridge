@@ -131,7 +131,7 @@ const ProfessionalAnalytics = ({ bookings, services }: ProfessionalAnalyticsProp
             <CardTitle className="text-sm text-muted-foreground">Total Revenue</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-primary">${totalRevenue.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-primary">€{totalRevenue.toFixed(2)}</p>
           </CardContent>
         </Card>
         <Card>

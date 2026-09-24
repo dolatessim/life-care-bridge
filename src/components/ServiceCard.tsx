@@ -45,7 +45,7 @@ const ServiceCard = ({
             {onToggleFavorite && (
               <FavoriteButton isFavorite={!!isFavorite} onToggle={onToggleFavorite} />
             )}
-            <span className="text-2xl font-bold text-foreground">${price}</span>
+            <span className="text-2xl font-bold text-foreground">€{price}</span>
           </div>
         </div>
         <h3 className="mb-1.5 text-lg font-semibold font-display text-card-foreground">{name}</h3>

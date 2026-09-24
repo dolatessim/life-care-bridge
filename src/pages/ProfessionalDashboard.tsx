@@ -468,7 +468,7 @@ const ProfessionalDashboard = () => {
           </Card>
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t("pro.revenue")}</CardTitle></CardHeader>
-            <CardContent><p className="text-3xl font-bold text-primary">${bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent>
+            <CardContent><p className="text-3xl font-bold text-primary">€{bookings.filter(b => b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_amount) - Number(b.platform_fee), 0).toFixed(2)}</p></CardContent>
           </Card>
         </div>
 
@@ -596,7 +596,7 @@ const ProfessionalDashboard = () => {
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold">${b.total_amount}</span>
+                          <span className="text-sm font-semibold">€{b.total_amount}</span>
                           <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
                             {b.status === "cancelled" ? tStatus("cancelled") : b.status === "completed" ? tStatus("completed") : tStatus(b.payment_status)}
                           </Badge>
@@ -689,7 +689,7 @@ const ProfessionalDashboard = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-semibold">${b.total_amount}</span>
+                    <span className="font-semibold">€{b.total_amount}</span>
                     <Badge variant={b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : b.payment_status === "paid" ? "default" : "secondary"}>
                       {b.status === "cancelled" ? tStatus("cancelled") : b.status === "completed" ? tStatus("completed") : tStatus(b.payment_status)}
                     </Badge>

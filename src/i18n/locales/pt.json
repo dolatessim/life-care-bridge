@@ -145,7 +145,7 @@
     "editService": "Editar Serviço",
     "serviceName": "Nome",
     "serviceDescription": "Descrição",
-    "servicePrice": "Preço ($)",
+    "servicePrice": "Preço (€)",
     "serviceDuration": "Duração (min)",
     "serviceCategory": "Categoria",
     "serviceNamePlaceholder": "ex. Consulta Inicial",
