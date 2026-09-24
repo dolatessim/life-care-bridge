@@ -98,7 +98,16 @@ const AdminDashboard = () => {
       verifiedPros: verifiedCount, avgServicePrice: avgPrice,
       totalServiceValue: allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0),
     });
-    setBookings(allBookings);
+    const nameByUser = new Map(allUsers.map((u: any) => [u.user_id, u.full_name]));
+    const profById = new Map(allProfs.map((p: any) => [p.id, p]));
+    setBookings(allBookings.map((b: any) => {
+      const prof: any = profById.get(b.professional_id);
+      return {
+        ...b,
+        client_name: nameByUser.get(b.client_id) || "",
+        professional_name: (prof && (nameByUser.get(prof.user_id) || prof.title)) || "",
+      };
+    }));
     setUsers(enrichedUsers);
     setProfessionals(allProfs);
     setServices(allServices);
@@ -134,7 +143,7 @@ const AdminDashboard = () => {
   const filteredBookings = useMemo(() => {
     if (!searchTerm) return bookings;
     const q = searchTerm.toLowerCase();
-    return bookings.filter((b: any) => b.services?.name?.toLowerCase().includes(q) || b.status?.toLowerCase().includes(q) || b.payment_status?.toLowerCase().includes(q));
+    return bookings.filter((b: any) => b.services?.name?.toLowerCase().includes(q) || b.status?.toLowerCase().includes(q) || b.payment_status?.toLowerCase().includes(q) || b.client_name?.toLowerCase().includes(q) || b.professional_name?.toLowerCase().includes(q));
   }, [bookings, searchTerm]);
 
   const filteredUsers = useMemo(() => {
@@ -386,7 +395,7 @@ const AdminDashboard = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9" />
           </div>
-          <Button variant="outline" size="sm" onClick={() => exportCSV(bookings.map(b => ({ service: b.services?.name, status: b.status, payment: b.payment_status, amount: b.total_amount, fee: b.platform_fee, date: b.created_at, scheduled: b.scheduled_at })), "transactions")}>
+          <Button variant="outline" size="sm" onClick={() => exportCSV(bookings.map(b => ({ service: b.services?.name, client: b.client_name, professional: b.professional_name, status: b.status, payment: b.payment_status, amount: b.total_amount, fee: b.platform_fee, date: b.created_at, scheduled: b.scheduled_at })), "transactions")}>
             <Download className="mr-1 h-4 w-4" /> Export CSV
           </Button>
         </div>
@@ -416,6 +425,8 @@ const AdminDashboard = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Service</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Professional</TableHead>
                         <TableHead>Category</TableHead>
                         <TableHead>Date</TableHead>
                         <TableHead>Scheduled</TableHead>
@@ -429,6 +440,8 @@ const AdminDashboard = () => {
                       {filteredBookings.slice(0, 50).map((b: any) => (
                         <TableRow key={b.id}>
                           <TableCell className="font-medium">{b.services?.name || "—"}</TableCell>
+                          <TableCell className="text-sm">{b.client_name || "—"}</TableCell>
+                          <TableCell className="text-sm">{b.professional_name || "—"}</TableCell>
                           <TableCell><Badge variant="outline" className="text-[10px]">{b.services?.category || "—"}</Badge></TableCell>
                           <TableCell className="text-sm text-muted-foreground">{new Date(b.created_at).toLocaleDateString()}</TableCell>
                           <TableCell className="text-sm">
