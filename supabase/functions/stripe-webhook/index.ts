@@ -38,34 +38,48 @@ serve(async (req) => {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
         // We stored session.id in payment_intent_id during create-checkout
         const paymentIntentId = typeof session.payment_intent === "string"
           ? session.payment_intent
           : session.payment_intent?.id;
 
+        // Multibanco is a delayed-notification method: the session completes
+        // while payment_status is still "unpaid"/"no_payment_required" until
+        // the customer pays the reference at an ATM or via homebanking.
+        // Only confirm the booking once Stripe reports the money as paid.
+        const isPaid = session.payment_status === "paid";
+
+        // The first event overwrites payment_intent_id with the payment intent,
+        // so later async events must match on either identifier.
+        const ids = [session.id, paymentIntentId].filter(Boolean) as string[];
+
         const { data: booking } = await supabaseAdmin
           .from("bookings")
           .update({
-            payment_status: "paid",
-            status: "confirmed",
+            payment_status: isPaid ? "paid" : "processing",
+            ...(isPaid ? { status: "confirmed" } : {}),
             // overwrite session id with the actual payment intent for refunds
             payment_intent_id: paymentIntentId || session.id,
           })
-          .eq("payment_intent_id", session.id)
+          .in("payment_intent_id", ids)
           .select("id")
-          .single();
-        console.log("Booking marked paid:", booking?.id);
+          .maybeSingle();
+        console.log(isPaid ? "Booking marked paid:" : "Booking awaiting Multibanco payment:", booking?.id);
         break;
       }
       case "checkout.session.expired":
       case "checkout.session.async_payment_failed": {
         const session = event.data.object as Stripe.Checkout.Session;
+        const pi = typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id;
         await supabaseAdmin
           .from("bookings")
           .update({ payment_status: "failed", status: "cancelled" })
-          .eq("payment_intent_id", session.id);
+          .in("payment_intent_id", [session.id, pi].filter(Boolean) as string[]);
         break;
       }
       case "charge.refunded":

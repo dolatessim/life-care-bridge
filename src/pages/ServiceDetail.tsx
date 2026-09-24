@@ -191,7 +191,7 @@ const ServiceDetail = () => {
           <CardContent className="p-8">
             <div className="mb-4 flex items-start justify-between">
               <Badge variant="secondary">{service.category}</Badge>
-              <p className="text-2xl font-bold text-primary">${service.price}</p>
+              <p className="text-2xl font-bold text-primary">€{service.price}</p>
             </div>
 
             <h1 className="mb-2 text-3xl font-bold font-serif">{service.name}</h1>
@@ -270,10 +270,10 @@ const ServiceDetail = () => {
 
             <div className="rounded-lg border bg-card p-4">
               <div className="mb-3 space-y-1 text-sm">
-                <div className="flex justify-between font-semibold"><span>Total</span><span>${totalPrice}</span></div>
+                <div className="flex justify-between font-semibold"><span>Total</span><span>€{totalPrice}</span></div>
               </div>
               <Button onClick={handleBook} className="w-full" size="lg" disabled={paying || !selectedDate || !selectedTime}>
-                {paying ? "Processing..." : `Book & Pay $${totalPrice}`}
+                {paying ? "Processing..." : `Book & Pay €${totalPrice}`}
               </Button>
             </div>
 

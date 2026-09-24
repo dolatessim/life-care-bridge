@@ -296,7 +296,7 @@ const AdminDashboard = () => {
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${stats.revenue.toFixed(2)}</p>
+              <p className="text-3xl font-bold">€{stats.revenue.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">From {stats.paidBookings} transactions</p>
             </CardContent>
           </Card>
@@ -306,7 +306,7 @@ const AdminDashboard = () => {
               <TrendingUp className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-primary">${stats.fees.toFixed(2)}</p>
+              <p className="text-3xl font-bold text-primary">€{stats.fees.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">Net earnings</p>
             </CardContent>
           </Card>
@@ -344,7 +344,7 @@ const AdminDashboard = () => {
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold">{stats.services}</p>
-              <p className="text-xs text-muted-foreground">Active services • Avg price: ${stats.avgServicePrice.toFixed(2)}</p>
+              <p className="text-xs text-muted-foreground">Active services • Avg price: €{stats.avgServicePrice.toFixed(2)}</p>
             </CardContent>
           </Card>
         </div>
@@ -447,8 +447,8 @@ const AdminDashboard = () => {
                           <TableCell className="text-sm">
                             {b.scheduled_at ? new Date(b.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
                           </TableCell>
-                          <TableCell className="text-right font-medium">${Number(b.total_amount).toFixed(2)}</TableCell>
-                          <TableCell className="text-right text-primary font-medium">${Number(b.platform_fee).toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-medium">€{Number(b.total_amount).toFixed(2)}</TableCell>
+                          <TableCell className="text-right text-primary font-medium">€{Number(b.platform_fee).toFixed(2)}</TableCell>
                           <TableCell>
                             <Badge variant={b.status === "confirmed" ? "default" : b.status === "cancelled" ? "destructive" : b.status === "completed" ? "default" : "secondary"} className="text-[10px]">
                               {b.status}
@@ -614,7 +614,7 @@ const AdminDashboard = () => {
                           <TableCell className="font-medium">{s.name}</TableCell>
                           <TableCell><Badge variant="outline" className="text-[10px]">{s.category}</Badge></TableCell>
                           <TableCell className="text-sm">{s.duration_minutes} min</TableCell>
-                          <TableCell className="text-right font-medium">${Number(s.price).toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-medium">€{Number(s.price).toFixed(2)}</TableCell>
                           <TableCell>
                             {s.is_active
                               ? <Badge className="text-[10px] bg-green-500/10 text-green-600 border-green-200">Active</Badge>
@@ -821,7 +821,7 @@ const AdminDashboard = () => {
                               ) : entry.action === 'service_deleted' ? (
                                 <span className="text-muted-foreground">
                                   <span className="font-medium text-foreground">{entry.old_value?.name || '—'}</span>
-                                  {entry.old_value?.price != null && <> • ${Number(entry.old_value.price).toFixed(2)}</>}
+                                  {entry.old_value?.price != null && <> • €{Number(entry.old_value.price).toFixed(2)}</>}
                                   {entry.old_value?.category && <> • {entry.old_value.category}</>}
                                 </span>
                               ) : entry.action === 'booking_rescheduled' ? (
@@ -883,7 +883,7 @@ const AdminDashboard = () => {
                                 <span className="text-muted-foreground">
                                   <Badge variant="default" className="text-[10px] mr-1">new</Badge>
                                   <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
-                                  {entry.new_value?.price != null && <> • ${Number(entry.new_value.price).toFixed(2)}</>}
+                                  {entry.new_value?.price != null && <> • €{Number(entry.new_value.price).toFixed(2)}</>}
                                   {entry.new_value?.category && <> • {entry.new_value.category}</>}
                                 </span>
                               ) : entry.action === 'service_updated' ? (

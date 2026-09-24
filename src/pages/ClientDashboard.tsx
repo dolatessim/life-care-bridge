@@ -135,7 +135,7 @@ const ClientDashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-            <span className="text-lg font-bold">${Number(b.total_amount).toFixed(2)}</span>
+            <span className="text-lg font-bold">€{Number(b.total_amount).toFixed(2)}</span>
             <div className="flex gap-1.5">
               {showCancel && b.status !== "cancelled" && (
                 <>
@@ -197,7 +197,7 @@ const ClientDashboard = () => {
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("client.totalBookings")}</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{bookings.length}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("client.upcoming")}</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold text-primary">{upcoming.length}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("client.completed")}</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{bookings.filter(b => b.status === "completed").length}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("client.totalSpent")}</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">${bookings.filter(b => b.status !== "cancelled").reduce((s, b) => s + Number(b.total_amount || 0), 0).toFixed(2)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("client.totalSpent")}</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">€{bookings.filter(b => b.status !== "cancelled").reduce((s, b) => s + Number(b.total_amount || 0), 0).toFixed(2)}</p></CardContent></Card>
         </div>
 
         <h2 className="mb-4 text-xl font-semibold font-display flex items-center gap-2">
