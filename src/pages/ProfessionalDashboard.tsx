@@ -106,7 +106,7 @@ const ProfessionalDashboard = () => {
     setLoading(true);
 
     const { data: prof } = await supabase
-      .from("professional_profiles")
+      .from("professional_profiles_self")
       .select("*")
       .eq("user_id", user.id)
       .single();
