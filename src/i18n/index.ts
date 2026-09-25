@@ -19,11 +19,11 @@ i18n
       fr: { translation: fr },
       es: { translation: es },
     },
-    fallbackLng: "en",
+    fallbackLng: "pt",
     supportedLngs: SUPPORTED_LANGUAGES as unknown as string[],
     interpolation: { escapeValue: false },
     detection: {
-      order: ["localStorage", "navigator"],
+      order: ["localStorage"],
       caches: ["localStorage"],
       lookupLocalStorage: "i18nextLng",
     },

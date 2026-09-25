@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Search, ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { PT_DISTRICTS, PT_INSURERS } from "@/lib/nif";
 
 const PAGE_SIZE = 9;
 
@@ -18,9 +19,14 @@ interface ServiceRow {
   duration_minutes: number;
   category: string;
   professional_id: string;
+  is_online?: boolean;
+  sessions_count?: number;
   professional_profiles: {
     title: string;
     location: string;
+    district?: string;
+    insurers?: string[];
+    license_verified?: boolean;
     user_id: string;
     profiles?: { full_name: string } | null;
   };
@@ -39,6 +45,9 @@ const BrowseServices = () => {
   const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
   const [sortBy, setSortBy] = useState("default");
   const [page, setPage] = useState(0);
+  const [district, setDistrict] = useState("all");
+  const [insurer, setInsurer] = useState("all");
+  const [mode, setMode] = useState("all");
   const { favoriteIds, toggleFavorite } = useFavorites();
 
   useEffect(() => {
@@ -46,7 +55,7 @@ const BrowseServices = () => {
       setLoading(true);
       const { data } = await supabase
         .from("services")
-        .select("id, name, description, price, duration_minutes, category, professional_id")
+        .select("id, name, description, price, duration_minutes, category, professional_id, is_online, sessions_count")
         .eq("is_active", true);
 
       if (data) {
@@ -54,7 +63,7 @@ const BrowseServices = () => {
         const profIds = [...new Set((data as any[]).map((s: any) => s.professional_id).filter(Boolean))];
         const { data: profs } = await (supabase as any)
           .from("professional_profiles_public")
-          .select("id, user_id, title, location")
+          .select("id, user_id, title, location, district, insurers, license_verified")
           .in("id", profIds);
 
         const profMap = new Map((profs as any[])?.map((p: any) => [p.id, p]) || []);
@@ -88,6 +97,9 @@ const BrowseServices = () => {
               professional_profiles: {
                 title: prof.title || "",
                 location: prof.location || "",
+                district: prof.district || "",
+                insurers: prof.insurers || [],
+                license_verified: !!prof.license_verified,
                 user_id: prof.user_id || "",
                 profiles: { full_name: profileMap.get(prof.user_id) || "Professional" },
               },
@@ -107,7 +119,11 @@ const BrowseServices = () => {
       const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
         s.description?.toLowerCase().includes(search.toLowerCase());
       const matchesCategory = activeCategory === "all" || s.category.toLowerCase() === activeCategory;
-      return matchesSearch && matchesCategory;
+      const pp = s.professional_profiles;
+      const matchesDistrict = district === "all" || pp.district === district || pp.location?.toLowerCase().includes(district.toLowerCase());
+      const matchesInsurer = insurer === "all" || (pp.insurers || []).includes(insurer);
+      const matchesMode = mode === "all" || (mode === "online" ? !!s.is_online : mode === "packs" ? (s.sessions_count || 1) > 1 : !s.is_online);
+      return matchesSearch && matchesCategory && matchesDistrict && matchesInsurer && matchesMode;
     })
     .sort((a, b) => {
       switch (sortBy) {
@@ -138,6 +154,29 @@ const BrowseServices = () => {
               className="pl-10"
             />
           </div>
+          <Select value={district} onValueChange={(v) => { setDistrict(v); setPage(0); }}>
+            <SelectTrigger className="w-full md:w-[170px]"><SelectValue placeholder="Distrito" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os distritos</SelectItem>
+              {PT_DISTRICTS.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={insurer} onValueChange={(v) => { setInsurer(v); setPage(0); }}>
+            <SelectTrigger className="w-full md:w-[170px]"><SelectValue placeholder="Seguro" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any insurer</SelectItem>
+              {PT_INSURERS.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={mode} onValueChange={(v) => { setMode(v); setPage(0); }}>
+            <SelectTrigger className="w-full md:w-[150px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All formats</SelectItem>
+              <SelectItem value="in_person">In person</SelectItem>
+              <SelectItem value="online">Online / video</SelectItem>
+              <SelectItem value="packs">Session packs</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-[180px] shrink-0">
               <ArrowUpDown className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
