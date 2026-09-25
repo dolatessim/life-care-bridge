@@ -224,6 +224,12 @@ const AdminDashboard = () => {
     else { toast({ title: currentStatus ? "Professional unverified" : "Professional verified" }); fetchAll(); }
   };
 
+  const toggleLicense = async (profId: string, current: boolean) => {
+    const { error } = await supabase.from("professional_profiles").update({ license_verified: !current }).eq("id", profId);
+    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    else { toast({ title: current ? "Licence unverified" : "Licence verified" }); fetchAll(); }
+  };
+
   const changeUserRole = async (userId: string, newRole: string, roleId?: string) => {
     if (roleId) {
       const { error } = await supabase.from("user_roles").update({ role: newRole as any }).eq("id", roleId);
@@ -552,7 +558,14 @@ const AdminDashboard = () => {
                       {filteredProfessionals.map((p: any) => (
                         <TableRow key={p.id}>
                           <TableCell className="font-medium">{p.title || "—"}</TableCell>
-                          <TableCell>{p.specialty || "—"}</TableCell>
+                          <TableCell>
+                            <div>{p.specialty || "—"}</div>
+                            {p.license_number && (
+                              <button type="button" onClick={() => toggleLicense(p.id, !!p.license_verified)} className="mt-1 text-[10px] text-muted-foreground underline" title="Toggle licence verification">
+                                {p.license_body} · {p.license_number} — {p.license_verified ? "✓ licence verified" : "verify licence"}
+                              </button>
+                            )}
+                          </TableCell>
                           <TableCell className="text-sm text-muted-foreground">{p.location || "—"}</TableCell>
                           <TableCell className="text-sm">{p.experience_years || 0} yrs</TableCell>
                           <TableCell>

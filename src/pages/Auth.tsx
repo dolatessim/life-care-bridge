@@ -34,6 +34,7 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<AppRole>(initialRole);
   const [submitting, setSubmitting] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   const { signUp, signIn, user, role: currentRole } = useAuth();
   const navigate = useNavigate();
@@ -54,6 +55,11 @@ const Auth = () => {
     // Validate inputs
     try {
       if (mode === "signup") {
+        if (!acceptTerms) {
+          toast({ title: "Consent required", description: "Please accept the Terms and Privacy Policy.", variant: "destructive" });
+          setSubmitting(false);
+          return;
+        }
         const result = signUpSchema.safeParse({ fullName, email, password });
         if (!result.success) {
           const firstError = result.error.errors[0]?.message || "Invalid input";
@@ -172,6 +178,12 @@ const Auth = () => {
                 <p className="mt-1 text-xs text-muted-foreground">Minimum 8 characters</p>
               )}
             </div>
+            {mode === "signup" && (
+              <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input type="checkbox" className="mt-0.5" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
+                <span>I accept the <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy Policy</a>, including processing of my data under the GDPR.</span>
+              </label>
+            )}
             <Button type="submit" className="w-full" disabled={submitting}>
               {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait...</> : mode === "login" ? "Sign In" : "Create Account"}
             </Button>
