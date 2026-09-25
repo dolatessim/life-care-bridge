@@ -1,3 +1,4 @@
+import BookingExtras from "@/components/BookingExtras";
 import { PT_DISTRICTS, PT_INSURERS, LICENSE_BODIES } from "@/lib/nif";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -636,6 +637,7 @@ const ProfessionalDashboard = () => {
                             {" · "}
                             {b.services?.duration_minutes || 60} {t("common.min")}
                           </p>
+                          <BookingExtras booking={b} canMarkSession onChange={fetchData} />
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold">€{b.total_amount}</span>
@@ -729,6 +731,7 @@ const ProfessionalDashboard = () => {
                         ? format(new Date(b.scheduled_at), "MMM d, yyyy · h:mm a")
                         : new Date(b.created_at).toLocaleDateString()}
                     </p>
+                    <BookingExtras booking={b} canMarkSession onChange={fetchData} />
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold">€{b.total_amount}</span>
