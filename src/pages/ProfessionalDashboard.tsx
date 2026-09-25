@@ -1,3 +1,5 @@
+import BookingExtras from "@/components/BookingExtras";
+import { PT_DISTRICTS, PT_INSURERS, LICENSE_BODIES } from "@/lib/nif";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -60,7 +62,7 @@ const ProfessionalDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors" });
+  const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors", is_online: false, sessions_count: "1" });
   const [selectedCalDate, setSelectedCalDate] = useState<Date>(new Date());
 
   // Block time form
@@ -68,7 +70,7 @@ const ProfessionalDashboard = () => {
   const [blockForm, setBlockForm] = useState({ startTime: "09:00", endTime: "10:00", reason: "" });
 
   // Profile form
-  const [profileForm, setProfileForm] = useState({ title: "", bio: "", specialty: "", location: "", experience_years: "0" });
+  const [profileForm, setProfileForm] = useState({ title: "", bio: "", specialty: "", location: "", experience_years: "0", district: "", license_body: "", license_number: "", insurers: [] as string[] });
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
 
   // Working hours
@@ -119,6 +121,10 @@ const ProfessionalDashboard = () => {
         specialty: prof.specialty || "",
         location: prof.location || "",
         experience_years: String(prof.experience_years || 0),
+        district: prof.district || "",
+        license_body: prof.license_body || "",
+        license_number: prof.license_number || "",
+        insurers: prof.insurers || [],
       });
 
       const [{ data: svcs }, { data: bks }, { data: blocks }, { data: hours }] = await Promise.all([
@@ -258,6 +264,10 @@ const ProfessionalDashboard = () => {
         specialty: profileForm.specialty,
         location: profileForm.location,
         experience_years: parseInt(profileForm.experience_years) || 0,
+        district: profileForm.district,
+        license_body: profileForm.license_body.slice(0, 100),
+        license_number: profileForm.license_number.trim().slice(0, 30),
+        insurers: profileForm.insurers,
       })
       .eq("id", profile.id);
     toast({ title: t("pro.profileUpdated") });
@@ -296,6 +306,8 @@ const ProfessionalDashboard = () => {
       duration_minutes: duration,
       category: form.category,
       professional_id: profile.id,
+      is_online: form.is_online,
+      sessions_count: Math.min(50, Math.max(1, parseInt(form.sessions_count) || 1)),
     };
 
     if (editingService) {
@@ -307,7 +319,7 @@ const ProfessionalDashboard = () => {
     }
     setDialogOpen(false);
     setEditingService(null);
-    setForm({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors" });
+    setForm({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors", is_online: false, sessions_count: "1" });
     fetchData();
   };
 
@@ -325,6 +337,8 @@ const ProfessionalDashboard = () => {
       price: String(s.price),
       duration_minutes: String(s.duration_minutes),
       category: s.category,
+      is_online: !!s.is_online,
+      sessions_count: String(s.sessions_count || 1),
     });
     setDialogOpen(true);
   };
@@ -416,6 +430,31 @@ const ProfessionalDashboard = () => {
                   <div><Label>{t("pro.profileTitle")}</Label><Input value={profileForm.title} onChange={e => setProfileForm({...profileForm, title: e.target.value})} placeholder={t("pro.profilePlaceholderTitle")} /></div>
                   <div><Label>{t("pro.profileSpecialty")}</Label><Input value={profileForm.specialty} onChange={e => setProfileForm({...profileForm, specialty: e.target.value})} placeholder={t("pro.profilePlaceholderSpecialty")} /></div>
                   <div><Label>{t("pro.profileLocation")}</Label><Input value={profileForm.location} onChange={e => setProfileForm({...profileForm, location: e.target.value})} placeholder={t("pro.profilePlaceholderLocation")} /></div>
+                  <div><Label>Distrito</Label>
+                    <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={profileForm.district} onChange={e => setProfileForm({...profileForm, district: e.target.value})}>
+                      <option value="">—</option>
+                      {PT_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><Label>Licence body (optional)</Label>
+                      <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={profileForm.license_body} onChange={e => setProfileForm({...profileForm, license_body: e.target.value})}>
+                        <option value="">—</option>
+                        {LICENSE_BODIES.map(d => <option key={d} value={d}>{d}</option>)}
+                      </select>
+                    </div>
+                    <div><Label>Cédula nº (optional)</Label><Input maxLength={30} value={profileForm.license_number} onChange={e => setProfileForm({...profileForm, license_number: e.target.value})} /></div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{profile?.license_verified ? "✓ Licence verified by HealthConnect" : "Adding a licence lets our team verify it and show a badge on your profile."}</p>
+                  <div><Label>Insurers / health plans accepted</Label>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {PT_INSURERS.map(i => {
+                        const on = profileForm.insurers.includes(i);
+                        return <button key={i} type="button" onClick={() => setProfileForm({...profileForm, insurers: on ? profileForm.insurers.filter(x => x !== i) : [...profileForm.insurers, i]})}
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{i}</button>;
+                      })}
+                    </div>
+                  </div>
                   <div><Label>{t("pro.profileExperience")}</Label><Input type="number" value={profileForm.experience_years} onChange={e => setProfileForm({...profileForm, experience_years: e.target.value})} /></div>
                   <div><Label>{t("pro.profileBio")}</Label><Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} placeholder={t("pro.profilePlaceholderBio")} /></div>
                   <Button onClick={saveProfile} className="w-full">{t("pro.saveProfile")}</Button>
@@ -444,6 +483,10 @@ const ProfessionalDashboard = () => {
                         >{c}</button>
                       ))}
                     </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 items-end">
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_online} onChange={e => setForm({...form, is_online: e.target.checked})} /> Online (video call)</label>
+                    <div><Label>Sessions in pack</Label><Input type="number" min={1} max={50} value={form.sessions_count} onChange={e => setForm({...form, sessions_count: e.target.value})} /></div>
                   </div>
                   <Button onClick={saveService} className="w-full">{editingService ? t("pro.updateService") : t("pro.createService")}</Button>
                 </div>
@@ -594,6 +637,7 @@ const ProfessionalDashboard = () => {
                             {" · "}
                             {b.services?.duration_minutes || 60} {t("common.min")}
                           </p>
+                          <BookingExtras booking={b} canMarkSession onChange={fetchData} />
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold">€{b.total_amount}</span>
@@ -687,6 +731,7 @@ const ProfessionalDashboard = () => {
                         ? format(new Date(b.scheduled_at), "MMM d, yyyy · h:mm a")
                         : new Date(b.created_at).toLocaleDateString()}
                     </p>
+                    <BookingExtras booking={b} canMarkSession onChange={fetchData} />
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold">€{b.total_amount}</span>

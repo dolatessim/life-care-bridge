@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
+import Invoice from "./pages/Invoice";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Navbar from "@/components/Navbar";
 import Index from "./pages/Index";
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/dashboard" element={<ProtectedRoute allowedRoles={["client"]}><ClientDashboard /></ProtectedRoute>} />
             <Route path="/professional" element={<ProtectedRoute allowedRoles={["professional"]}><ProfessionalDashboard /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/invoice/:id" element={<ProtectedRoute><Invoice /></ProtectedRoute>} />
             <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
             <Route path="/stripe-connect-return" element={<ProtectedRoute allowedRoles={["professional"]}><StripeConnectReturn /></ProtectedRoute>} />
             <Route path="/stripe-connect-refresh" element={<ProtectedRoute allowedRoles={["professional"]}><StripeConnectReturn /></ProtectedRoute>} />

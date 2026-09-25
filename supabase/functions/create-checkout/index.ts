@@ -36,7 +36,21 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated");
 
     const body = await req.json();
-    const { serviceId, price, scheduledAt } = body;
+    const { serviceId, price, scheduledAt, nif, billingName, healthDataConsent } = body;
+
+    // Optional Portuguese NIF (9 digits with check digit)
+    let clientNif: string | null = null;
+    if (nif !== undefined && nif !== null && String(nif).trim() !== "") {
+      const n = String(nif).replace(/\s/g, "");
+      if (!/^[125689]\d{8}$/.test(n)) throw new Error("Invalid NIF");
+      let sum = 0;
+      for (let i = 0; i < 8; i++) sum += Number(n[i]) * (9 - i);
+      const check = 11 - (sum % 11);
+      if ((check >= 10 ? 0 : check) !== Number(n[8])) throw new Error("Invalid NIF");
+      clientNif = n;
+    }
+    const cleanBillingName = typeof billingName === "string" ? billingName.trim().slice(0, 150) : null;
+    if (healthDataConsent !== true) throw new Error("Health data consent is required to book");
 
     // Validate serviceId is a UUID
     if (!serviceId || typeof serviceId !== "string" || !UUID_RE.test(serviceId)) {
@@ -73,7 +87,7 @@ serve(async (req) => {
     // Get service details and verify price matches
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("professional_id, duration_minutes, price, is_active")
+      .select("professional_id, duration_minutes, price, is_active, is_online, sessions_count")
       .eq("id", serviceId)
       .single();
     if (!svc) throw new Error("Service not found");
@@ -245,6 +259,11 @@ serve(async (req) => {
       payment_status: "pending",
       status: "pending",
       scheduled_at: scheduledAt,
+      client_nif: clientNif,
+      billing_name: cleanBillingName || null,
+      is_online: !!svc.is_online,
+      sessions_total: svc.sessions_count || 1,
+      health_data_consent_at: new Date().toISOString(),
     }).select("id").single();
 
     // Send email notification (fire-and-forget)

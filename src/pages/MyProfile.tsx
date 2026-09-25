@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { User, Mail, Phone, Loader2, Shield } from "lucide-react";
+import { User, Mail, Phone, Loader2, Shield, Download, Trash2, Receipt } from "lucide-react";
+import { isValidNif } from "@/lib/nif";
 import { z } from "zod";
 import AvatarUpload from "@/components/AvatarUpload";
 
@@ -20,13 +21,16 @@ const MyProfile = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [profile, setProfile] = useState({ full_name: "", phone: "", avatar_url: "" });
+  const [profile, setProfile] = useState({ full_name: "", phone: "", avatar_url: "", nif: "", marketing_consent: false });
+  const [pendingDeletion, setPendingDeletion] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const fetchProfile = async () => {
-      const { data } = await supabase.from("profiles_self").select("full_name, phone, avatar_url").eq("user_id", user.id).maybeSingle();
-      if (data) setProfile({ full_name: data.full_name || "", phone: data.phone || "", avatar_url: data.avatar_url || "" });
+      const { data } = await supabase.from("profiles_self").select("full_name, phone, avatar_url, nif, marketing_consent").eq("user_id", user.id).maybeSingle();
+      if (data) setProfile({ full_name: data.full_name || "", phone: data.phone || "", avatar_url: data.avatar_url || "", nif: data.nif || "", marketing_consent: !!data.marketing_consent });
+      const { data: reqs } = await supabase.from("gdpr_requests").select("id").eq("user_id", user.id).eq("request_type", "deletion").eq("status", "pending");
+      setPendingDeletion(!!reqs?.length);
       setLoading(false);
     };
     fetchProfile();
@@ -39,9 +43,13 @@ const MyProfile = () => {
       toast({ title: "Validation Error", description: result.error.errors[0]?.message, variant: "destructive" });
       return;
     }
+    if (profile.nif.trim() && !isValidNif(profile.nif)) {
+      toast({ title: "Validation Error", description: "Invalid NIF", variant: "destructive" });
+      return;
+    }
     setSaving(true);
     const { error } = await supabase.from("profiles")
-      .update({ full_name: profile.full_name.trim(), phone: profile.phone.trim() || null })
+      .update({ full_name: profile.full_name.trim(), phone: profile.phone.trim() || null, nif: profile.nif.trim() || null, marketing_consent: profile.marketing_consent })
       .eq("user_id", user!.id);
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
     else toast({ title: "Profile updated!" });
@@ -82,8 +90,17 @@ const MyProfile = () => {
               </div>
               <div>
                 <Label htmlFor="phone" className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-muted-foreground" /> Phone (optional)</Label>
-                <Input id="phone" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="+1 (555) 123-4567" maxLength={20} className="mt-1" />
+                <Input id="phone" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="+351 912 345 678" maxLength={20} className="mt-1" />
               </div>
+              <div>
+                <Label htmlFor="nif" className="flex items-center gap-1.5"><Receipt className="h-3.5 w-3.5 text-muted-foreground" /> NIF (optional)</Label>
+                <Input id="nif" inputMode="numeric" maxLength={9} value={profile.nif} onChange={(e) => setProfile({ ...profile, nif: e.target.value.replace(/\D/g, "") })} placeholder="123456789" className="mt-1" />
+                <p className="mt-1 text-xs text-muted-foreground">Used to prefill your invoices for IRS deductions.</p>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={profile.marketing_consent} onChange={(e) => setProfile({ ...profile, marketing_consent: e.target.checked })} />
+                I agree to receive news and offers by email
+              </label>
               <Button type="submit" className="w-full" disabled={saving}>
                 {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving...</> : "Save Changes"}
               </Button>
@@ -101,6 +118,32 @@ const MyProfile = () => {
               if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
               else toast({ title: "Check your email", description: "We've sent you a password reset link." });
             }}>Change Password</Button>
+          </CardContent>
+        </Card>
+
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Shield className="h-5 w-5 text-primary" /> Privacy & data (GDPR)</CardTitle>
+            <CardDescription>Download a copy of your data or ask us to delete your account.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button variant="outline" className="w-full" onClick={async () => {
+              const [p, b, r, f] = await Promise.all([
+                supabase.from("profiles_self").select("*").eq("user_id", user!.id),
+                supabase.from("bookings").select("*").eq("client_id", user!.id),
+                supabase.from("reviews").select("*").eq("client_id", user!.id),
+                supabase.from("favorites").select("*").eq("user_id", user!.id),
+              ]);
+              const blob = new Blob([JSON.stringify({ email: user!.email, profile: p.data, bookings: b.data, reviews: r.data, favorites: f.data, exported_at: new Date().toISOString() }, null, 2)], { type: "application/json" });
+              const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-healthconnect-data.json"; a.click();
+              await supabase.from("gdpr_requests").insert({ user_id: user!.id, request_type: "export", status: "pending" });
+            }}><Download className="mr-2 h-4 w-4" /> Download my data</Button>
+            <Button variant="outline" className="w-full text-destructive" disabled={pendingDeletion} onClick={async () => {
+              if (!window.confirm("Request permanent deletion of your account and data?")) return;
+              const { error } = await supabase.from("gdpr_requests").insert({ user_id: user!.id, request_type: "deletion", status: "pending" });
+              if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+              else { setPendingDeletion(true); toast({ title: "Request received", description: "Our team will delete your data within 30 days." }); }
+            }}><Trash2 className="mr-2 h-4 w-4" /> {pendingDeletion ? "Deletion requested" : "Delete my account"}</Button>
           </CardContent>
         </Card>
       </div>

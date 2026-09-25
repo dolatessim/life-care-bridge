@@ -8,7 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Clock, MapPin, Star, ArrowLeft, CalendarIcon } from "lucide-react";
+import { Clock, MapPin, Star, ArrowLeft, CalendarIcon, Video, Package, ShieldCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { isValidNif } from "@/lib/nif";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import ReviewsList from "@/components/ReviewsList";
@@ -40,13 +44,16 @@ const ServiceDetail = () => {
   const [bookedSlots, setBookedSlots] = useState<{ start: Date; end: Date }[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<{ start: Date; end: Date }[]>([]);
   const [workingHours, setWorkingHours] = useState<WorkingHourEntry[]>([]);
+  const [nif, setNif] = useState("");
+  const [billingName, setBillingName] = useState("");
+  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     const fetchService = async () => {
       if (!id) return;
       const { data } = await supabase
         .from("services")
-        .select("id, name, description, price, duration_minutes, category, professional_id")
+        .select("id, name, description, price, duration_minutes, category, professional_id, is_online, sessions_count")
         .eq("id", id)
         .single();
 
@@ -56,7 +63,7 @@ const ServiceDetail = () => {
         // Get professional info via public view
         const { data: profData } = await (supabase as any)
           .from("professional_profiles_public")
-          .select("id, user_id, title, bio, location, experience_years")
+          .select("id, user_id, title, bio, location, experience_years, license_body, license_number, license_verified, insurers")
           .eq("id", profId)
           .single();
 
@@ -156,6 +163,14 @@ const ServiceDetail = () => {
       return;
     }
 
+    if (nif.trim() && !isValidNif(nif)) {
+      toast({ title: "NIF inválido", description: "Check the 9-digit tax number or leave it empty.", variant: "destructive" });
+      return;
+    }
+    if (!consent) {
+      toast({ title: "Consent required", description: "Please accept the health data processing notice.", variant: "destructive" });
+      return;
+    }
     setPaying(true);
     try {
       const [h, m] = selectedTime.split(":").map(Number);
@@ -163,7 +178,7 @@ const ServiceDetail = () => {
       scheduledAt.setHours(h, m, 0, 0);
 
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { serviceId: id, price: service.price, scheduledAt: scheduledAt.toISOString() },
+        body: { serviceId: id, price: service.price, scheduledAt: scheduledAt.toISOString(), nif: nif.trim() || null, billingName: billingName.trim() || null, healthDataConsent: consent },
       });
       if (error) throw error;
       if (data?.url) {
@@ -199,6 +214,8 @@ const ServiceDetail = () => {
 
             <div className="mb-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
               <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {service.duration_minutes} min</span>
+              {service.is_online && <span className="flex items-center gap-1"><Video className="h-4 w-4" /> Online / Video</span>}
+              {service.sessions_count > 1 && <span className="flex items-center gap-1"><Package className="h-4 w-4" /> Pack of {service.sessions_count} sessions</span>}
               {service.professional_profiles?.location && (
                 <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {service.professional_profiles.location}</span>
               )}
@@ -212,6 +229,9 @@ const ServiceDetail = () => {
                 <div>
                   <p className="font-semibold">{service.professional_name}</p>
                   <p className="text-sm text-muted-foreground">{service.professional_profiles?.title}</p>
+                  {service.professional_profiles?.license_verified && (
+                    <p className="flex items-center gap-1 text-xs text-primary"><ShieldCheck className="h-3.5 w-3.5" /> Licence verified{service.professional_profiles.license_body ? ` · ${service.professional_profiles.license_body}` : ""}</p>
+                  )}
                   {service.professional_profiles?.experience_years > 0 && (
                     <p className="text-xs text-muted-foreground">{service.professional_profiles.experience_years} years experience</p>
                   )}
@@ -219,6 +239,11 @@ const ServiceDetail = () => {
               </div>
               {service.professional_profiles?.bio && (
                 <p className="mt-3 text-sm text-muted-foreground">{service.professional_profiles.bio}</p>
+              )}
+              {service.professional_profiles?.insurers?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {service.professional_profiles.insurers.map((i: string) => <Badge key={i} variant="outline">{i}</Badge>)}
+                </div>
               )}
             </div>
 
@@ -268,11 +293,30 @@ const ServiceDetail = () => {
               )}
             </div>
 
+            <div className="mb-6 rounded-lg border bg-card p-4 space-y-3">
+              <h3 className="font-semibold">Fatura / Invoice (optional)</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="nif">NIF</Label>
+                  <Input id="nif" inputMode="numeric" maxLength={9} value={nif} onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))} placeholder="123456789" />
+                </div>
+                <div>
+                  <Label htmlFor="billingName">Nome para fatura</Label>
+                  <Input id="billingName" maxLength={150} value={billingName} onChange={(e) => setBillingName(e.target.value)} />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">Add your NIF to deduct this health expense in your IRS.</p>
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
+                <span>I consent to the processing of my health data by this professional and HealthConnect to provide this service, under the GDPR. See the <a href="/privacy" className="underline">privacy policy</a>.</span>
+              </label>
+            </div>
+
             <div className="rounded-lg border bg-card p-4">
               <div className="mb-3 space-y-1 text-sm">
                 <div className="flex justify-between font-semibold"><span>Total</span><span>€{totalPrice}</span></div>
               </div>
-              <Button onClick={handleBook} className="w-full" size="lg" disabled={paying || !selectedDate || !selectedTime}>
+              <Button onClick={handleBook} className="w-full" size="lg" disabled={paying || !selectedDate || !selectedTime || !consent}>
                 {paying ? "Processing..." : `Book & Pay €${totalPrice}`}
               </Button>
             </div>

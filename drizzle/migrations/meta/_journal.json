@@ -15,6 +15,13 @@
       "when": 1790287997273,
       "tag": "0001_admin_and_self_profile_views",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790306445313,
+      "tag": "0002_portugal_features",
+      "breakpoints": true
     }
   ]
 }

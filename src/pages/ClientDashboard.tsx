@@ -1,3 +1,4 @@
+import BookingExtras from "@/components/BookingExtras";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -121,6 +122,7 @@ const ClientDashboard = () => {
               <span className="truncate">{b.professional_name}</span>
               {b.professional_title && <span className="text-xs text-muted-foreground/70">· {b.professional_title}</span>}
             </div>
+            <BookingExtras booking={b} />
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               {b.scheduled_at && (
                 <span className="flex items-center gap-1">
