@@ -147,9 +147,16 @@ export type Database = {
       }
       bookings: {
         Row: {
+          billing_name: string | null
           client_id: string
+          client_nif: string | null
           created_at: string
+          health_data_consent_at: string | null
           id: string
+          invoice_issued_at: string | null
+          invoice_number: string | null
+          is_online: boolean
+          meeting_url: string | null
           notes: string | null
           payment_intent_id: string | null
           payment_status: string | null
@@ -157,14 +164,23 @@ export type Database = {
           professional_id: string
           scheduled_at: string | null
           service_id: string
+          sessions_total: number
+          sessions_used: number
           status: string
           total_amount: number
           updated_at: string
         }
         Insert: {
+          billing_name?: string | null
           client_id: string
+          client_nif?: string | null
           created_at?: string
+          health_data_consent_at?: string | null
           id?: string
+          invoice_issued_at?: string | null
+          invoice_number?: string | null
+          is_online?: boolean
+          meeting_url?: string | null
           notes?: string | null
           payment_intent_id?: string | null
           payment_status?: string | null
@@ -172,14 +188,23 @@ export type Database = {
           professional_id: string
           scheduled_at?: string | null
           service_id: string
+          sessions_total?: number
+          sessions_used?: number
           status?: string
           total_amount: number
           updated_at?: string
         }
         Update: {
+          billing_name?: string | null
           client_id?: string
+          client_nif?: string | null
           created_at?: string
+          health_data_consent_at?: string | null
           id?: string
+          invoice_issued_at?: string | null
+          invoice_number?: string | null
+          is_online?: boolean
+          meeting_url?: string | null
           notes?: string | null
           payment_intent_id?: string | null
           payment_status?: string | null
@@ -187,6 +212,8 @@ export type Database = {
           professional_id?: string
           scheduled_at?: string | null
           service_id?: string
+          sessions_total?: number
+          sessions_used?: number
           status?: string
           total_amount?: number
           updated_at?: string
@@ -258,6 +285,30 @@ export type Database = {
           },
         ]
       }
+      gdpr_requests: {
+        Row: {
+          created_at: string
+          id: string
+          request_type: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          request_type: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          request_type?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -295,9 +346,14 @@ export type Database = {
         Row: {
           bio: string | null
           created_at: string
+          district: string | null
           experience_years: number | null
           id: string
+          insurers: string[]
           is_verified: boolean | null
+          license_body: string | null
+          license_number: string | null
+          license_verified: boolean
           location: string | null
           specialty: string
           stripe_account_id: string | null
@@ -309,9 +365,14 @@ export type Database = {
         Insert: {
           bio?: string | null
           created_at?: string
+          district?: string | null
           experience_years?: number | null
           id?: string
+          insurers?: string[]
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean
           location?: string | null
           specialty?: string
           stripe_account_id?: string | null
@@ -323,9 +384,14 @@ export type Database = {
         Update: {
           bio?: string | null
           created_at?: string
+          district?: string | null
           experience_years?: number | null
           id?: string
+          insurers?: string[]
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean
           location?: string | null
           specialty?: string
           stripe_account_id?: string | null
@@ -341,7 +407,10 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           full_name: string
+          gdpr_consent_at: string | null
           id: string
+          marketing_consent: boolean
+          nif: string | null
           phone: string | null
           updated_at: string
           user_id: string
@@ -350,7 +419,10 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           full_name?: string
+          gdpr_consent_at?: string | null
           id?: string
+          marketing_consent?: boolean
+          nif?: string | null
           phone?: string | null
           updated_at?: string
           user_id: string
@@ -359,7 +431,10 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           full_name?: string
+          gdpr_consent_at?: string | null
           id?: string
+          marketing_consent?: boolean
+          nif?: string | null
           phone?: string | null
           updated_at?: string
           user_id?: string
@@ -443,9 +518,11 @@ export type Database = {
           duration_minutes: number
           id: string
           is_active: boolean | null
+          is_online: boolean
           name: string
           price: number
           professional_id: string
+          sessions_count: number
           updated_at: string
         }
         Insert: {
@@ -455,9 +532,11 @@ export type Database = {
           duration_minutes?: number
           id?: string
           is_active?: boolean | null
+          is_online?: boolean
           name: string
           price: number
           professional_id: string
+          sessions_count?: number
           updated_at?: string
         }
         Update: {
@@ -467,9 +546,11 @@ export type Database = {
           duration_minutes?: number
           id?: string
           is_active?: boolean | null
+          is_online?: boolean
           name?: string
           price?: number
           professional_id?: string
+          sessions_count?: number
           updated_at?: string
         }
         Relationships: [
@@ -645,9 +726,14 @@ export type Database = {
         Row: {
           bio: string | null
           created_at: string | null
+          district: string | null
           experience_years: number | null
           id: string | null
+          insurers: string[] | null
           is_verified: boolean | null
+          license_body: string | null
+          license_number: string | null
+          license_verified: boolean | null
           location: string | null
           specialty: string | null
           stripe_account_id: string | null
@@ -659,9 +745,14 @@ export type Database = {
         Insert: {
           bio?: string | null
           created_at?: string | null
+          district?: string | null
           experience_years?: number | null
           id?: string | null
+          insurers?: string[] | null
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean | null
           location?: string | null
           specialty?: string | null
           stripe_account_id?: string | null
@@ -673,9 +764,14 @@ export type Database = {
         Update: {
           bio?: string | null
           created_at?: string | null
+          district?: string | null
           experience_years?: number | null
           id?: string | null
+          insurers?: string[] | null
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean | null
           location?: string | null
           specialty?: string | null
           stripe_account_id?: string | null
@@ -690,9 +786,14 @@ export type Database = {
         Row: {
           bio: string | null
           created_at: string | null
+          district: string | null
           experience_years: number | null
           id: string | null
+          insurers: string[] | null
           is_verified: boolean | null
+          license_body: string | null
+          license_number: string | null
+          license_verified: boolean | null
           location: string | null
           specialty: string | null
           stripe_onboarding_complete: boolean | null
@@ -703,9 +804,14 @@ export type Database = {
         Insert: {
           bio?: string | null
           created_at?: string | null
+          district?: string | null
           experience_years?: number | null
           id?: string | null
+          insurers?: string[] | null
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean | null
           location?: string | null
           specialty?: string | null
           stripe_onboarding_complete?: boolean | null
@@ -716,9 +822,14 @@ export type Database = {
         Update: {
           bio?: string | null
           created_at?: string | null
+          district?: string | null
           experience_years?: number | null
           id?: string | null
+          insurers?: string[] | null
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean | null
           location?: string | null
           specialty?: string | null
           stripe_onboarding_complete?: boolean | null
@@ -732,9 +843,14 @@ export type Database = {
         Row: {
           bio: string | null
           created_at: string | null
+          district: string | null
           experience_years: number | null
           id: string | null
+          insurers: string[] | null
           is_verified: boolean | null
+          license_body: string | null
+          license_number: string | null
+          license_verified: boolean | null
           location: string | null
           specialty: string | null
           stripe_account_id: string | null
@@ -746,9 +862,14 @@ export type Database = {
         Insert: {
           bio?: string | null
           created_at?: string | null
+          district?: string | null
           experience_years?: number | null
           id?: string | null
+          insurers?: string[] | null
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean | null
           location?: string | null
           specialty?: string | null
           stripe_account_id?: string | null
@@ -760,9 +881,14 @@ export type Database = {
         Update: {
           bio?: string | null
           created_at?: string | null
+          district?: string | null
           experience_years?: number | null
           id?: string | null
+          insurers?: string[] | null
           is_verified?: boolean | null
+          license_body?: string | null
+          license_number?: string | null
+          license_verified?: boolean | null
           location?: string | null
           specialty?: string | null
           stripe_account_id?: string | null
@@ -778,7 +904,10 @@ export type Database = {
           avatar_url: string | null
           created_at: string | null
           full_name: string | null
+          gdpr_consent_at: string | null
           id: string | null
+          marketing_consent: boolean | null
+          nif: string | null
           phone: string | null
           updated_at: string | null
           user_id: string | null
@@ -787,7 +916,10 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           full_name?: string | null
+          gdpr_consent_at?: string | null
           id?: string | null
+          marketing_consent?: boolean | null
+          nif?: string | null
           phone?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -796,7 +928,10 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           full_name?: string | null
+          gdpr_consent_at?: string | null
           id?: string | null
+          marketing_consent?: boolean | null
+          nif?: string | null
           phone?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -835,7 +970,10 @@ export type Database = {
           avatar_url: string | null
           created_at: string | null
           full_name: string | null
+          gdpr_consent_at: string | null
           id: string | null
+          marketing_consent: boolean | null
+          nif: string | null
           phone: string | null
           updated_at: string | null
           user_id: string | null
@@ -844,7 +982,10 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           full_name?: string | null
+          gdpr_consent_at?: string | null
           id?: string | null
+          marketing_consent?: boolean | null
+          nif?: string | null
           phone?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -853,7 +994,10 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           full_name?: string | null
+          gdpr_consent_at?: string | null
           id?: string | null
+          marketing_consent?: boolean | null
+          nif?: string | null
           phone?: string | null
           updated_at?: string | null
           user_id?: string | null
