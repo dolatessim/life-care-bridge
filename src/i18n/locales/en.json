@@ -68,7 +68,7 @@
       "dermocosmetics": "Dermocosmetics", "dermocosmeticsDesc": "Skin care & aesthetic treatments",
       "osteopaths": "Osteopaths", "osteopathsDesc": "Manual therapy & body alignment"
     },
-    "whyTitle": "Why HealthConnect",
+    "whyTitle": "Why BETTER.",
     "builtOnTrust": "Built on Trust",
     "trust": {
       "verifiedTitle": "Verified Professionals",
@@ -79,10 +79,10 @@
       "communityDesc": "Read reviews and ratings from real clients before booking."
     },
     "ctaTitle": "Ready to Get Started?",
-    "ctaSubtitle": "Whether you're seeking care or offering it, HealthConnect makes it simple.",
+    "ctaSubtitle": "Whether you're seeking care or offering it, BETTER. makes it simple.",
     "signUpFree": "Sign Up Free",
     "browseServices": "Browse Services",
-    "footer": { "terms": "Terms", "privacy": "Privacy", "rights": "© 2026 HealthConnect" }
+    "footer": { "terms": "Terms", "privacy": "Privacy", "rights": "© 2026 BETTER." }
   },
   "booking": {
     "cancelTitle": "Cancel booking?",

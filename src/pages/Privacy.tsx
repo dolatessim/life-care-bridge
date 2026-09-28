@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 
 const Privacy = () => {
   useEffect(() => {
-    document.title = "Privacy Policy | HealthConnect";
+    document.title = "Privacy Policy | BETTER.";
   }, []);
 
   return (

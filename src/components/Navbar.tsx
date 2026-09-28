@@ -33,7 +33,7 @@ const Navbar = () => {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-hero">
             <Heart className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-lg font-bold font-display text-foreground">HealthConnect</span>
+          <span className="text-lg font-bold font-display text-foreground">BETTER.</span>
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
