@@ -68,7 +68,7 @@
       "dermocosmetics": "Dermocosmétique", "dermocosmeticsDesc": "Soins de la peau et esthétique",
       "osteopaths": "Ostéopathes", "osteopathsDesc": "Thérapie manuelle et alignement corporel"
     },
-    "whyTitle": "Pourquoi HealthConnect",
+    "whyTitle": "Pourquoi BETTER.",
     "builtOnTrust": "Bâti sur la confiance",
     "trust": {
       "verifiedTitle": "Professionnels vérifiés",
@@ -79,10 +79,10 @@
       "communityDesc": "Lisez les avis et notes de vrais clients avant de réserver."
     },
     "ctaTitle": "Prêt à commencer ?",
-    "ctaSubtitle": "Que vous cherchiez des soins ou que vous en proposiez, HealthConnect simplifie tout.",
+    "ctaSubtitle": "Que vous cherchiez des soins ou que vous en proposiez, BETTER. simplifie tout.",
     "signUpFree": "Inscription gratuite",
     "browseServices": "Parcourir les services",
-    "footer": { "terms": "Conditions", "privacy": "Confidentialité", "rights": "© 2026 HealthConnect" }
+    "footer": { "terms": "Conditions", "privacy": "Confidentialité", "rights": "© 2026 BETTER." }
   },
   "booking": {
     "cancelTitle": "Annuler la réservation ?",

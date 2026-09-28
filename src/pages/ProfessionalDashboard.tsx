@@ -445,7 +445,7 @@ const ProfessionalDashboard = () => {
                     </div>
                     <div><Label>Cédula nº (optional)</Label><Input maxLength={30} value={profileForm.license_number} onChange={e => setProfileForm({...profileForm, license_number: e.target.value})} /></div>
                   </div>
-                  <p className="text-xs text-muted-foreground">{profile?.license_verified ? "✓ Licence verified by HealthConnect" : "Adding a licence lets our team verify it and show a badge on your profile."}</p>
+                  <p className="text-xs text-muted-foreground">{profile?.license_verified ? "✓ Licence verified by BETTER." : "Adding a licence lets our team verify it and show a badge on your profile."}</p>
                   <div><Label>Insurers / health plans accepted</Label>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {PT_INSURERS.map(i => {

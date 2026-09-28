@@ -135,7 +135,7 @@ const Auth = () => {
             {mode === "login" ? "Welcome Back" : "Create Account"}
           </CardTitle>
           <CardDescription>
-            {mode === "login" ? "Sign in to your account" : "Join HealthConnect today"}
+            {mode === "login" ? "Sign in to your account" : "Join BETTER. today"}
           </CardDescription>
         </CardHeader>
         <CardContent>
