@@ -147,7 +147,7 @@ const Index = () => {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-hero">
                 <Heart className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="font-display font-bold text-lg">BETTER.</span>
+              <span className="font-display font-bold text-lg">Salve-se</span>
             </div>
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <Link to="/terms" className="hover:text-foreground transition-colors">{t("home.footer.terms")}</Link>

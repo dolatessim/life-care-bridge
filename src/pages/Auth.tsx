@@ -135,7 +135,7 @@ const Auth = () => {
             {mode === "login" ? "Welcome Back" : "Create Account"}
           </CardTitle>
           <CardDescription>
-            {mode === "login" ? "Sign in to your account" : "Join BETTER. today"}
+            {mode === "login" ? "Sign in to your account" : "Join Salve-se today"}
           </CardDescription>
         </CardHeader>
         <CardContent>
