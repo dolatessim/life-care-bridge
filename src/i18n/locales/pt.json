@@ -68,7 +68,7 @@
       "dermocosmetics": "Dermocosmética", "dermocosmeticsDesc": "Cuidados da pele e estética",
       "osteopaths": "Osteopatas", "osteopathsDesc": "Terapia manual e alinhamento corporal"
     },
-    "whyTitle": "Por que SALVATE.",
+    "whyTitle": "Por que KURAMOS.",
     "builtOnTrust": "Construído na Confiança",
     "trust": {
       "verifiedTitle": "Profissionais Verificados",
@@ -79,10 +79,10 @@
       "communityDesc": "Leia avaliações e classificações de clientes reais antes de reservar."
     },
     "ctaTitle": "Pronto para Começar?",
-    "ctaSubtitle": "Quer esteja a procurar cuidados ou a oferecê-los, a SALVATE. torna tudo simples.",
+    "ctaSubtitle": "Quer esteja a procurar cuidados ou a oferecê-los, a KURAMOS. torna tudo simples.",
     "signUpFree": "Registe-se Grátis",
     "browseServices": "Explorar Serviços",
-    "footer": { "terms": "Termos", "privacy": "Privacidade", "rights": "© 2026 SALVATE." }
+    "footer": { "terms": "Termos", "privacy": "Privacidade", "rights": "© 2026 KURAMOS." }
   },
   "booking": {
     "cancelTitle": "Cancelar reserva?",

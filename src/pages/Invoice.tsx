@@ -67,7 +67,7 @@ const Invoice = () => {
           </tbody>
           <tfoot><tr><td className="py-2 font-semibold">Total</td><td className="py-2 text-right font-semibold">€{total.toFixed(2)}</td></tr></tfoot>
         </table>
-        <p className="mt-6 text-xs text-muted-foreground">Serviço de saúde. Documento emitido pela plataforma SALVATE. como comprovativo de pagamento. A fatura fiscal certificada é emitida pelo prestador.</p>
+        <p className="mt-6 text-xs text-muted-foreground">Serviço de saúde. Documento emitido pela plataforma KURAMOS. como comprovativo de pagamento. A fatura fiscal certificada é emitida pelo prestador.</p>
       </div>
     </div>
   );

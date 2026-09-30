@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 
 const Terms = () => {
   useEffect(() => {
-    document.title = "Terms of Service | SALVATE.";
+    document.title = "Terms of Service | KURAMOS.";
   }, []);
 
   return (
@@ -18,12 +18,12 @@ const Terms = () => {
         <div className="prose prose-sm max-w-none text-muted-foreground space-y-6">
           <section>
             <h2 className="text-lg font-semibold text-foreground">1. Acceptance of Terms</h2>
-            <p>By accessing and using SALVATE., you agree to be bound by these Terms of Service. If you do not agree, please do not use our platform.</p>
+            <p>By accessing and using KURAMOS., you agree to be bound by these Terms of Service. If you do not agree, please do not use our platform.</p>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-foreground">2. Description of Service</h2>
-            <p>SALVATE. is an online marketplace that connects clients with verified health professionals for booking consultations, therapy sessions, and other health-related services.</p>
+            <p>KURAMOS. is an online marketplace that connects clients with verified health professionals for booking consultations, therapy sessions, and other health-related services.</p>
           </section>
 
           <section>
@@ -43,12 +43,12 @@ const Terms = () => {
 
           <section>
             <h2 className="text-lg font-semibold text-foreground">6. Professional Responsibilities</h2>
-            <p>Health professionals on the platform are independent contractors. SALVATE. does not provide medical advice and is not responsible for the quality of services provided by professionals.</p>
+            <p>Health professionals on the platform are independent contractors. KURAMOS. does not provide medical advice and is not responsible for the quality of services provided by professionals.</p>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-foreground">7. Limitation of Liability</h2>
-            <p>SALVATE. is provided "as is" without warranties. We are not liable for any indirect, incidental, or consequential damages arising from your use of the platform.</p>
+            <p>KURAMOS. is provided "as is" without warranties. We are not liable for any indirect, incidental, or consequential damages arising from your use of the platform.</p>
           </section>
 
           <section>
