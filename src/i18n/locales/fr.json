@@ -68,7 +68,7 @@
       "dermocosmetics": "Dermocosmétique", "dermocosmeticsDesc": "Soins de la peau et esthétique",
       "osteopaths": "Ostéopathes", "osteopathsDesc": "Thérapie manuelle et alignement corporel"
     },
-    "whyTitle": "Pourquoi BETTER.",
+    "whyTitle": "Pourquoi Salve-se",
     "builtOnTrust": "Bâti sur la confiance",
     "trust": {
       "verifiedTitle": "Professionnels vérifiés",
@@ -79,10 +79,10 @@
       "communityDesc": "Lisez les avis et notes de vrais clients avant de réserver."
     },
     "ctaTitle": "Prêt à commencer ?",
-    "ctaSubtitle": "Que vous cherchiez des soins ou que vous en proposiez, BETTER. simplifie tout.",
+    "ctaSubtitle": "Que vous cherchiez des soins ou que vous en proposiez, Salve-se simplifie tout.",
     "signUpFree": "Inscription gratuite",
     "browseServices": "Parcourir les services",
-    "footer": { "terms": "Conditions", "privacy": "Confidentialité", "rights": "© 2026 BETTER." }
+    "footer": { "terms": "Conditions", "privacy": "Confidentialité", "rights": "© 2026 Salve-se" }
   },
   "booking": {
     "cancelTitle": "Annuler la réservation ?",
