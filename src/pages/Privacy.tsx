@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 
 const Privacy = () => {
   useEffect(() => {
-    document.title = "Privacy Policy | Salve-se";
+    document.title = "Privacy Policy | SALVATE.";
   }, []);
 
   return (

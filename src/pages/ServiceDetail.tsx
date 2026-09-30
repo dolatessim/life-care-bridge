@@ -308,7 +308,7 @@ const ServiceDetail = () => {
               <p className="text-xs text-muted-foreground">Add your NIF to deduct this health expense in your IRS.</p>
               <label className="flex items-start gap-2 text-sm">
                 <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
-                <span>I consent to the processing of my health data by this professional and Salve-se to provide this service, under the GDPR. See the <a href="/privacy" className="underline">privacy policy</a>.</span>
+                <span>I consent to the processing of my health data by this professional and SALVATE. to provide this service, under the GDPR. See the <a href="/privacy" className="underline">privacy policy</a>.</span>
               </label>
             </div>
 
