@@ -68,7 +68,7 @@
       "dermocosmetics": "Dermocosmética", "dermocosmeticsDesc": "Cuidado de la piel y estética",
       "osteopaths": "Osteópatas", "osteopathsDesc": "Terapia manual y alineación corporal"
     },
-    "whyTitle": "Por qué Salve-se",
+    "whyTitle": "Por qué SALVATE.",
     "builtOnTrust": "Construido sobre la confianza",
     "trust": {
       "verifiedTitle": "Profesionales verificados",
@@ -79,10 +79,10 @@
       "communityDesc": "Lee opiniones y valoraciones de clientes reales antes de reservar."
     },
     "ctaTitle": "¿Listo para comenzar?",
-    "ctaSubtitle": "Ya sea que busques atención o la ofrezcas, Salve-se lo hace simple.",
+    "ctaSubtitle": "Ya sea que busques atención o la ofrezcas, SALVATE. lo hace simple.",
     "signUpFree": "Regístrate gratis",
     "browseServices": "Explorar servicios",
-    "footer": { "terms": "Términos", "privacy": "Privacidad", "rights": "© 2026 Salve-se" }
+    "footer": { "terms": "Términos", "privacy": "Privacidad", "rights": "© 2026 SALVATE." }
   },
   "booking": {
     "cancelTitle": "¿Cancelar reserva?",
