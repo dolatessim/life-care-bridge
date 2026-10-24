@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Invoice from "./pages/Invoice";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Navbar from "@/components/Navbar";
+import AmbientSound from "@/components/AmbientSound";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import BrowseServices from "./pages/BrowseServices";
@@ -34,6 +35,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Navbar />
+          <AmbientSound />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
