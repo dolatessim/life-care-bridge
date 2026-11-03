@@ -93,18 +93,7 @@ const AmbientSound = () => {
     bus.connect(delay);
     delay.connect(filter);
     filter.connect(master).connect(ctx.destination);
-    // very quiet drone pad at the root octave below
-    const pads = [FREQ / 2, (FREQ / 2) * 1.5].map((f) => {
-      const o = ctx.createOscillator();
-      o.type = "sine";
-      o.frequency.value = f;
-      const pg = ctx.createGain();
-      pg.gain.value = 0.04;
-      o.connect(pg).connect(filter);
-      o.start();
-      return o;
-    });
-    padRef.current = pads;
+    padRef.current = [];
     gainRef.current = master;
     busRef.current = bus;
     scheduleLoop();
@@ -156,7 +145,7 @@ const AmbientSound = () => {
         <PopoverContent side="top" align="end" className="w-56">
           <p className="mb-3 text-sm font-medium">Volume · {volume}%</p>
           <Slider value={[volume]} min={0} max={100} step={1} onValueChange={(v) => setVolume(v[0])} />
-          <p className="mt-3 text-xs text-muted-foreground">Tom de {FREQ} Hz com filtro suave</p>
+          <p className="mt-3 text-xs text-muted-foreground">Melodias suaves em {FREQ} Hz</p>
         </PopoverContent>
       </Popover>
       <button
