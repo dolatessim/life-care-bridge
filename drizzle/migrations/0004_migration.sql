@@ -1,0 +1,1 @@
+GRANT SELECT ON public.blocked_times_public TO anon;

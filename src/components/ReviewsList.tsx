@@ -31,7 +31,7 @@ const ReviewsList = ({ professionalId }: ReviewsListProps) => {
     const fetchReviews = async () => {
       const [{ data: reviewsData }, { data: statsData }] = await Promise.all([
         (supabase as any)
-          .from("reviews")
+          .from("reviews_public")
           .select("id, rating, comment, created_at, client_id")
           .eq("professional_id", professionalId)
           .order("created_at", { ascending: false })

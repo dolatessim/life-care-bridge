@@ -722,6 +722,56 @@ export type Database = {
           },
         ]
       }
+      blocked_times_public: {
+        Row: {
+          end_time: string | null
+          id: string | null
+          professional_id: string | null
+          start_time: string | null
+        }
+        Insert: {
+          end_time?: string | null
+          id?: string | null
+          professional_id?: string | null
+          start_time?: string | null
+        }
+        Update: {
+          end_time?: string | null
+          id?: string | null
+          professional_id?: string | null
+          start_time?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_admin"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocked_times_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_self"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       professional_profiles_admin: {
         Row: {
           bio: string | null
@@ -1003,6 +1053,118 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      reviews_public: {
+        Row: {
+          client_id: string | null
+          comment: string | null
+          created_at: string | null
+          id: string | null
+          professional_id: string | null
+          rating: number | null
+        }
+        Insert: {
+          client_id?: string | null
+          comment?: string | null
+          created_at?: string | null
+          id?: string | null
+          professional_id?: string | null
+          rating?: number | null
+        }
+        Update: {
+          client_id?: string | null
+          comment?: string | null
+          created_at?: string | null
+          id?: string | null
+          professional_id?: string | null
+          rating?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_admin"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_self"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      working_hours_public: {
+        Row: {
+          day_of_week: number | null
+          end_time: string | null
+          id: string | null
+          is_enabled: boolean | null
+          professional_id: string | null
+          start_time: string | null
+        }
+        Insert: {
+          day_of_week?: number | null
+          end_time?: string | null
+          id?: string | null
+          is_enabled?: boolean | null
+          professional_id?: string | null
+          start_time?: string | null
+        }
+        Update: {
+          day_of_week?: number | null
+          end_time?: string | null
+          id?: string | null
+          is_enabled?: boolean | null
+          professional_id?: string | null
+          start_time?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "working_hours_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "working_hours_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_admin"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "working_hours_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "working_hours_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles_self"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
