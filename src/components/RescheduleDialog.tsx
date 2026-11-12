@@ -42,8 +42,8 @@ const RescheduleDialog = ({ open, onOpenChange, booking, onRescheduled }: Resche
         supabase.from("bookings").select("scheduled_at, services(duration_minutes)")
           .eq("professional_id", profId).neq("status", "cancelled").neq("id", booking.id)
           .not("scheduled_at", "is", null),
-        supabase.from("blocked_times_public" as any).select("start_time, end_time").eq("professional_id", profId),
-        supabase.from("working_hours_public" as any).select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
+        supabase.from("blocked_times_public").select("start_time, end_time").eq("professional_id", profId),
+        supabase.from("working_hours_public").select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
       ]);
 
       if (bookings) {

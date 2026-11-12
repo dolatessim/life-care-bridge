@@ -73,8 +73,8 @@ const ServiceDetail = () => {
           (supabase as any).from("profiles_public").select("full_name").eq("user_id", profUserId).single(),
           supabase.from("bookings").select("scheduled_at, services(duration_minutes)")
             .eq("professional_id", profId).neq("status", "cancelled").not("scheduled_at", "is", null),
-          supabase.from("blocked_times_public" as any).select("start_time, end_time").eq("professional_id", profId),
-          supabase.from("working_hours_public" as any).select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
+          supabase.from("blocked_times_public").select("start_time, end_time").eq("professional_id", profId),
+          supabase.from("working_hours_public").select("day_of_week, start_time, end_time, is_enabled").eq("professional_id", profId),
         ]);
 
         setService({
