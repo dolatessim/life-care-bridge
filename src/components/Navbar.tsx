@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Heart, LogOut, Menu, X, User } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import kuramosLogo from "@/assets/kuramos-logo.png";
 import NotificationBell from "@/components/NotificationBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -30,9 +31,7 @@ const Navbar = () => {
     <nav className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-xl">
       <div className="container mx-auto flex items-center justify-between px-4 py-3">
         <Link to="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-hero">
-            <Heart className="h-4 w-4 text-primary-foreground" />
-          </div>
+          <img src={kuramosLogo} alt="KURAMOS." className="h-9 w-9 object-contain" width={36} height={36} />
           <span className="text-lg font-bold font-display text-foreground">KURAMOS.</span>
         </Link>
 

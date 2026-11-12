@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Heart, Shield, Users, ArrowRight, Brain, Apple, Dumbbell, CheckCircle2, Hand, Sparkles, Bone, Stethoscope } from "lucide-react";
 import heroImage from "@/assets/hero-health.jpg";
+import kuramosLogo from "@/assets/kuramos-logo.png";
 
 const Index = () => {
   const { t } = useTranslation();
@@ -144,9 +145,7 @@ const Index = () => {
         <div className="container mx-auto px-4 py-8">
           <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-hero">
-                <Heart className="h-4 w-4 text-primary-foreground" />
-              </div>
+              <img src={kuramosLogo} alt="KURAMOS." className="h-8 w-8 object-contain" width={32} height={32} loading="lazy" />
               <span className="font-display font-bold text-lg">KURAMOS.</span>
             </div>
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
