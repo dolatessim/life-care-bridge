@@ -52,13 +52,13 @@ const Index = () => {
             <div className="flex flex-wrap gap-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
               <Link to="/services">
                 <Button size="lg" className="gradient-hero border-0 px-8 text-base font-semibold text-primary-foreground shadow-elevated hover:opacity-90 transition-opacity">
-                  <img src={pillRed} alt="" className="mr-2 h-6 w-6 object-contain" width={24} height={24} />
+                  <img src={pillRed} alt="" className="mr-2 h-6 w-6 object-contain animate-pulse-soft" width={24} height={24} />
                   {t("home.findProfessional")} <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
               <Link to="/auth?mode=signup&role=professional">
                 <Button size="lg" variant="outline" className="border-primary-foreground/40 px-8 text-base text-primary-foreground bg-primary-foreground/10 hover:bg-primary-foreground/20">
-                  <img src={pillBlue} alt="" className="mr-2 h-6 w-6 object-contain" width={24} height={24} />
+                  <img src={pillBlue} alt="" className="mr-2 h-6 w-6 object-contain animate-pulse-soft" width={24} height={24} />
                   {t("home.joinAsProfessional")}
                 </Button>
               </Link>
