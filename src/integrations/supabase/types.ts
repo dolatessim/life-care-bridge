@@ -26,6 +26,7 @@ export type Database = {
           target_table: string | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -63,6 +64,7 @@ export type Database = {
           target_table: string | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -98,6 +100,7 @@ export type Database = {
           reason: string | null
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_time: string
@@ -170,6 +173,7 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           billing_name?: string | null
           client_id: string
@@ -263,6 +267,7 @@ export type Database = {
           service_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -293,6 +298,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -320,6 +326,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -362,6 +369,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -415,6 +423,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -452,6 +461,7 @@ export type Database = {
           rating: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           client_id: string
@@ -525,6 +535,7 @@ export type Database = {
           sessions_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -590,6 +601,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -613,6 +625,7 @@ export type Database = {
           start_time: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_of_week: number
@@ -675,6 +688,7 @@ export type Database = {
           reason: string | null
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           end_time?: string | null
@@ -729,6 +743,7 @@ export type Database = {
           professional_id: string | null
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           end_time?: string | null
           id?: string | null
@@ -792,6 +807,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string | null
@@ -851,6 +867,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string | null
@@ -909,6 +926,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string | null
@@ -962,6 +980,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -997,6 +1016,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -1028,6 +1048,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -1063,6 +1084,7 @@ export type Database = {
           professional_id: string | null
           rating: number | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           comment?: string | null
@@ -1119,6 +1141,7 @@ export type Database = {
           professional_id: string | null
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           day_of_week?: number | null
           end_time?: string | null
@@ -1168,7 +1191,10 @@ export type Database = {
       }
     }
     Functions: {
-      enforce_audit_log_retention: { Args: never; Returns: Json }
+      enforce_audit_log_retention: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_professional_avg_rating: {
         Args: { prof_id: string }
         Returns: {
