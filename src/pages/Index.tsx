@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Heart, Shield, Users, ArrowRight, Brain, Apple, Dumbbell, CheckCircle2, Hand, Sparkles, Bone, Stethoscope } from "lucide-react";
-import heroImage from "@/assets/hero-health.jpg";
+import heroImage from "@/assets/kuramos-health-gift.jpg.asset.json";
 import kuramosLogo from "@/assets/kuramos-logo.png";
 
 const Index = () => {
@@ -30,7 +30,7 @@ const Index = () => {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
-          <img src={heroImage} alt="Health professionals" className="h-full w-full object-cover" />
+          <img src={heroImage.url} alt="Health professionals" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-br from-[hsl(224,30%,12%)]/95 via-[hsl(224,30%,12%)]/80 to-[hsl(245,58%,51%)]/60" />
         </div>
         <div className="container relative mx-auto px-4 py-24 md:py-36 lg:py-44">
