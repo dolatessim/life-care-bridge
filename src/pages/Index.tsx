@@ -33,7 +33,7 @@ const Index = () => {
           <img src={heroImage.url} alt="Health professionals" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-br from-[hsl(224,30%,12%)]/95 via-[hsl(224,30%,12%)]/80 to-[hsl(245,58%,51%)]/60" />
         </div>
-        <div className="container relative mx-auto px-4 py-24 md:py-36 lg:py-44">
+        <div className="container relative mx-auto px-4 pt-10 pb-20 md:pt-14 md:pb-24 lg:pt-16 lg:pb-28">
           <div className="max-w-2xl">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-4 py-1.5 text-sm text-primary-foreground/90 backdrop-blur-sm animate-fade-in">
               <CheckCircle2 className="h-4 w-4" /> {t("home.trustedBadge")}
