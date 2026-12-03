@@ -35,9 +35,6 @@ const Index = () => {
         </div>
         <div className="container relative mx-auto px-4 pt-10 pb-32 md:pt-14 md:pb-40 lg:pt-16 lg:pb-48">
           <div className="max-w-2xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-4 py-1.5 text-sm text-primary-foreground/90 backdrop-blur-sm animate-fade-in">
-              <CheckCircle2 className="h-4 w-4" /> {t("home.trustedBadge")}
-            </div>
             <h1 className="mb-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-primary-foreground md:text-5xl lg:text-6xl font-display animate-fade-in" style={{ animationDelay: "0.1s" }}>
               {t("home.heroTitle1")}{" "}
               <span className="bg-gradient-to-r from-purple-300 to-pink-300 bg-clip-text text-transparent">
@@ -67,6 +64,9 @@ const Index = () => {
                   <p className="text-sm text-primary-foreground/60">{label}</p>
                 </div>
               ))}
+            </div>
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-4 py-1.5 text-sm text-primary-foreground/90 backdrop-blur-sm animate-fade-in" style={{ animationDelay: "0.5s" }}>
+              <CheckCircle2 className="h-4 w-4" /> {t("home.trustedBadge")}
             </div>
           </div>
         </div>
