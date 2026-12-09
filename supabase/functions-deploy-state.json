@@ -3,35 +3,35 @@
   "functions": {
     "check-connect-status": {
       "hasChanged": false,
-      "hash": "7f4a9e7c7f559108779e6157ba6dcba177b2b0a0952c0006873007268e3aeaaf"
+      "hash": "36071786208b6554f3b2a480d853986bf6b386f8fcde314fb5bab0bb39436e5e"
     },
     "create-checkout": {
       "hasChanged": false,
-      "hash": "3e72d788e7f547752ee085d560fb2a107b80871af63d4a3c72614f359a513da3"
+      "hash": "b7c026c9ade7f1785b69e379e98c73e424dd4fc729a6b8cff97f8918628507d8"
     },
     "create-connect-account": {
       "hasChanged": false,
-      "hash": "c59e423a57f2f4de1196d39e12a10dd5bc77848c169dc8ce400c89ecbc24fc3c"
+      "hash": "8c0b84ac430c6a7fc7e3b4253f6d245c275cf87640049d63600c1a4ff635a867"
     },
     "refund-booking": {
       "hasChanged": false,
-      "hash": "98f1df34d078231a56759a66d884246b40d0bdc62c2a53f8bd73e733409d8d2e"
+      "hash": "63d0e194392820b3b79142b0e83de3edb66c1847ebff01da1e555e2de6be6705"
     },
     "send-booking-email": {
       "hasChanged": false,
-      "hash": "c25e613bee370692717a5f51c1abbdb77f5fd5fe0ea991a555188fd46dfaebcf"
+      "hash": "2697b3e91598be802fe22b6af59fbec200373f8c256efac9c958e502667482d3"
     },
     "send-booking-reminders": {
       "hasChanged": false,
-      "hash": "07e0513b96e3ae2b4a9aab49fedb2bc28fe18167059ba92ec469c94ddc1cc0ac"
+      "hash": "0260b5e57b50b05ced3b3f4ec78712ce13ae470638163a56d03bb8a140ddbeac"
     },
     "send-booking-status-email": {
       "hasChanged": false,
-      "hash": "f48d4ce13f16915aabec08a77f9f30598f8e52fe032ee7da2103405542f62fe8"
+      "hash": "81fce5bac537e5874e5bc07df8318e1df58fdbbbdf038f0a9b2556440fb9ba52"
     },
     "stripe-webhook": {
       "hasChanged": false,
-      "hash": "66c600b972b7d50b6b4f7d003c8435cc2a0e44b4251b827ef7c4b9d68912e913"
+      "hash": "bd2dc45e9ebd4fe24a6e88faf5d68efbcf1762034c06df6c88c6f8233e9cec34"
     }
   }
 }

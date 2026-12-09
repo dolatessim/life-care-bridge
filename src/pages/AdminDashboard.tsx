@@ -32,6 +32,7 @@ const AdminDashboard = () => {
   const [services, setServices] = useState<any[]>([]);
   const [allRoles, setAllRoles] = useState<any[]>([]);
   const [auditLog, setAuditLog] = useState<any[]>([]);
+  const [gdprRequests, setGdprRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
@@ -65,13 +66,14 @@ const AdminDashboard = () => {
   // Route protection handled by ProtectedRoute component
 
   const fetchAll = async () => {
-    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes, auditRes] = await Promise.all([
+    const [profilesRes, profsRes, servicesRes, bookingsRes, rolesRes, auditRes, gdprRes] = await Promise.all([
       supabase.from("profiles_admin").select("*").order("created_at", { ascending: false }),
       supabase.from("professional_profiles_admin").select("*").order("created_at", { ascending: false }),
       supabase.from("services").select("*, professional_profiles(title, user_id)").order("created_at", { ascending: false }),
       supabase.from("bookings").select("*, services(name, price, category)").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
-      supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(200),
+      supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(1000),
+      supabase.from("gdpr_requests").select("*").order("created_at", { ascending: false }),
     ]);
 
     const allUsers = profilesRes.data || [];
@@ -85,9 +87,10 @@ const AdminDashboard = () => {
       return { ...u, role: userRole?.role || "client", role_id: userRole?.id };
     });
 
-    const totalRevenue = allBookings.reduce((s: number, b: any) => s + Number(b.total_amount || 0), 0);
-    const totalFees = allBookings.reduce((s: number, b: any) => s + Number(b.platform_fee || 0), 0);
-    const paidCount = allBookings.filter((b: any) => b.payment_status === "paid").length;
+    const paidBookingsAll = allBookings.filter((b: any) => b.payment_status === "paid");
+    const totalRevenue = paidBookingsAll.reduce((s: number, b: any) => s + Number(b.total_amount || 0), 0);
+    const totalFees = paidBookingsAll.reduce((s: number, b: any) => s + Number(b.platform_fee || 0), 0);
+    const paidCount = paidBookingsAll.length;
     const verifiedCount = allProfs.filter((p: any) => p.is_verified).length;
     const avgPrice = allServices.length > 0 ? allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0) / allServices.length : 0;
 
@@ -113,6 +116,7 @@ const AdminDashboard = () => {
     setServices(allServices);
     setAllRoles(roles);
     setAuditLog(auditRes.data || []);
+    setGdprRequests(gdprRes.data || []);
     setLoading(false);
   };
 
@@ -228,6 +232,12 @@ const AdminDashboard = () => {
     const { error } = await supabase.from("professional_profiles").update({ license_verified: !current }).eq("id", profId);
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
     else { toast({ title: current ? "Licence unverified" : "Licence verified" }); fetchAll(); }
+  };
+
+  const updateGdprRequest = async (id: string, status: "completed" | "rejected") => {
+    const { error } = await supabase.from("gdpr_requests").update({ status }).eq("id", id);
+    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    else { toast({ title: `Request ${status}` }); fetchAll(); }
   };
 
   const changeUserRole = async (userId: string, newRole: string, roleId?: string) => {
@@ -381,11 +391,11 @@ const AdminDashboard = () => {
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="date" className="text-xs" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
-                  <YAxis className="text-xs" tick={{ fill: 'hsl(var(--muted-foreground))' }} tickFormatter={(v) => `$${v}`} />
+                  <YAxis className="text-xs" tick={{ fill: 'hsl(var(--muted-foreground))' }} tickFormatter={(v) => `€${v}`} />
                   <Tooltip
                     contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                     labelStyle={{ color: 'hsl(var(--foreground))' }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`]}
+                    formatter={(value: number) => [`€${value.toFixed(2)}`]}
                   />
                   <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Revenue" />
                   <Bar dataKey="fees" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Platform Fee" />
@@ -408,11 +418,12 @@ const AdminDashboard = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="transactions" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="transactions">Transactions</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="professionals">Professionals</TabsTrigger>
             <TabsTrigger value="services">Services</TabsTrigger>
+            <TabsTrigger value="gdpr">GDPR Requests</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
 
@@ -637,6 +648,62 @@ const AdminDashboard = () => {
                           <TableCell className="text-sm text-muted-foreground">{new Date(s.created_at).toLocaleDateString()}</TableCell>
                         </TableRow>
                       ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* GDPR Requests Tab */}
+          <TabsContent value="gdpr">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">GDPR Requests</CardTitle>
+                <CardDescription>Data export and account deletion requests from users</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {gdprRequests.length === 0 ? (
+                  <p className="py-8 text-center text-muted-foreground">No GDPR requests yet.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>User</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Requested</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {gdprRequests.map((r: any) => {
+                        const user = users.find((u: any) => u.user_id === r.user_id);
+                        return (
+                          <TableRow key={r.id}>
+                            <TableCell className="font-medium">{user?.full_name || r.user_id?.slice(0, 8)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-[10px]">{r.request_type}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={r.status === "pending" ? "secondary" : r.status === "completed" ? "default" : "destructive"} className="text-[10px]">{r.status}</Badge>
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</TableCell>
+                            <TableCell>
+                              {r.status === "pending" && (
+                                <div className="flex gap-1">
+                                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => updateGdprRequest(r.id, "completed")}>
+                                    <CheckCircle className="mr-1 h-3 w-3" /> Complete
+                                  </Button>
+                                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => updateGdprRequest(r.id, "rejected")}>
+                                    <XCircle className="mr-1 h-3 w-3" /> Reject
+                                  </Button>
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 )}

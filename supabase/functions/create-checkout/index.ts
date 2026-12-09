@@ -165,16 +165,21 @@ serve(async (req) => {
       .eq("professional_id", svc.professional_id);
 
     if (workingHoursData && workingHoursData.length > 0) {
-      const dayOfWeek = requestedStart.getUTCDay();
+      // Working hours are stored as local (Europe/Lisbon) wall-clock times.
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Lisbon",
+        weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+      }).formatToParts(requestedStart);
+      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+      const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const dayOfWeek = dayMap[get("weekday")] ?? requestedStart.getUTCDay();
       const wh = workingHoursData.find((h: any) => h.day_of_week === dayOfWeek);
       
       if (!wh || !wh.is_enabled) {
         throw new Error("The professional is not available on this day.");
       }
 
-      const reqHours = requestedStart.getUTCHours();
-      const reqMinutes = requestedStart.getUTCMinutes();
-      const reqTimeStr = `${String(reqHours).padStart(2, "0")}:${String(reqMinutes).padStart(2, "0")}`;
+      const reqTimeStr = `${get("hour")}:${get("minute")}`;
       
       const whStart = wh.start_time.slice(0, 5);
       const whEnd = wh.end_time.slice(0, 5);

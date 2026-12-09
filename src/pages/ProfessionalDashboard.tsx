@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban, Settings, Check, X } from "lucide-react";
+import { Plus, Pencil, Trash2, DollarSign, Calendar as CalendarIcon, Clock, History, CalendarCheck, Ban, Settings, Check, X, Pause, Play, CreditCard } from "lucide-react";
 import ProfessionalAnalytics from "@/components/ProfessionalAnalytics";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
@@ -323,6 +323,12 @@ const ProfessionalDashboard = () => {
     fetchData();
   };
 
+  const toggleServiceActive = async (id: string, current: boolean) => {
+    const { error } = await supabase.from("services").update({ is_active: !current }).eq("id", id);
+    if (error) toast({ title: t("common.error"), description: error.message, variant: "destructive" });
+    else fetchData();
+  };
+
   const deleteService = async (id: string) => {
     await supabase.from("services").delete().eq("id", id);
     toast({ title: t("pro.serviceDeleted") });
@@ -347,6 +353,16 @@ const ProfessionalDashboard = () => {
   const formatTime = (s: string) => s.slice(0, 5);
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
+
+  const setupPayouts = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("create-connect-account");
+      if (error || !data?.url) throw new Error(error?.message || "Could not start payout setup");
+      window.location.href = data.url;
+    } catch (err) {
+      toast({ title: t("common.error"), description: (err as Error).message, variant: "destructive" });
+    }
+  };
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-background">
@@ -494,6 +510,19 @@ const ProfessionalDashboard = () => {
             </Dialog>
           </div>
         </div>
+
+        {/* Payout setup banner */}
+        {profile && !profile.stripe_onboarding_complete && (
+          <Card className="mb-8 border-primary/30 bg-primary/5">
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium">Set up payouts to start receiving bookings</p>
+                <p className="text-sm text-muted-foreground">Clients cannot book you until your payout account is connected.</p>
+              </div>
+              <Button onClick={setupPayouts}><CreditCard className="mr-1 h-4 w-4" /> Set up payouts</Button>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Stats */}
         <div className="mb-10 grid gap-4 md:grid-cols-4">
@@ -691,12 +720,16 @@ const ProfessionalDashboard = () => {
               <Card key={s.id}>
                 <CardContent className="p-5">
                   <div className="mb-2 flex items-start justify-between">
-                    <Badge variant="secondary" className="text-xs">{s.category}</Badge>
+                    <Badge variant={s.is_active ? "secondary" : "outline"} className="text-xs">{s.category}</Badge>
                     <div className="flex gap-1">
+                      <button onClick={() => toggleServiceActive(s.id, !!s.is_active)} title={s.is_active ? "Pause service (hide from clients)" : "Reactivate service"} className={`rounded p-1 ${s.is_active ? "text-muted-foreground hover:text-foreground" : "text-muted-foreground/60 hover:text-foreground"}`}>
+                        {s.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                      </button>
                       <button onClick={() => openEdit(s)} className="rounded p-1 text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
                       <button onClick={() => deleteService(s.id)} className="rounded p-1 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </div>
+                  {!s.is_active && <Badge variant="secondary" className="mb-2 text-[10px]">Paused</Badge>}
                   <h3 className="font-semibold">{s.name}</h3>
                   <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{s.description}</p>
                   <div className="mt-3 flex items-center gap-3 text-sm">
