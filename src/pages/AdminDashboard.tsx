@@ -14,8 +14,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock, CalendarIcon, RotateCcw, Trash2 } from "lucide-react";
+import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock, FileText, CalendarIcon, RotateCcw, Trash2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import { format, subDays, subWeeks, subMonths, startOfDay, endOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
 const AdminDashboard = () => {
@@ -248,6 +250,58 @@ const AdminDashboard = () => {
     }
   };
 
+  const exportTransactionsPDF = () => {
+    const rows = bookings.map((b: any) => ({
+      service: b.services?.name || "—",
+      client: b.client_name || "—",
+      professional: b.professional_name || "—",
+      status: b.status || "—",
+      payment: b.payment_status || "—",
+      amount: Number(b.total_amount || 0).toFixed(2),
+      fee: Number(b.platform_fee || 0).toFixed(2),
+      date: b.created_at ? new Date(b.created_at).toLocaleDateString() : "—",
+      scheduled: b.scheduled_at ? new Date(b.scheduled_at).toLocaleString() : "—",
+    }));
+    if (rows.length === 0) {
+      toast({ title: "Nothing to export", description: "There are no transactions to include in the report." });
+      return;
+    }
+    const totalAmount = rows.reduce((s, r) => s + Number(r.amount), 0);
+    const totalFees = rows.reduce((s, r) => s + Number(r.fee), 0);
+    const paidCount = rows.filter((r) => r.payment === "paid").length;
+
+    const doc = new jsPDF({ orientation: "landscape" });
+    doc.setFontSize(16);
+    doc.text("KURAMOS — Transactions Report", 14, 15);
+    doc.setFontSize(9);
+    doc.setTextColor(110);
+    doc.text(`Generated ${new Date().toLocaleString()} · ${rows.length} transactions · ${paidCount} paid`, 14, 22);
+
+    autoTable(doc, {
+      startY: 27,
+      head: [["Service", "Client", "Professional", "Status", "Payment", "Amount (€)", "Fee (€)", "Date", "Scheduled"]],
+      body: rows.map((r) => [r.service, r.client, r.professional, r.status, r.payment, r.amount, r.fee, r.date, r.scheduled]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [41, 128, 185], textColor: 255 },
+      alternateRowStyles: { fillColor: [245, 247, 250] },
+      columnStyles: { 5: { halign: "right" }, 6: { halign: "right" } },
+      didDrawPage: () => {
+        const page = doc.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(130);
+        doc.text(`Page ${page}`, doc.internal.pageSize.getWidth() - 20, doc.internal.pageSize.getHeight() - 8);
+      },
+    });
+
+    const finalY = (doc as any).lastAutoTable?.finalY ?? 27;
+    doc.setFontSize(10);
+    doc.setTextColor(30);
+    doc.text(`Total revenue: €${totalAmount.toFixed(2)}   |   Total platform fees: €${totalFees.toFixed(2)}`, 14, finalY + 10);
+
+    doc.save(`transactions-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast({ title: "PDF downloaded", description: "The transactions report was saved to your downloads." });
+  };
+
   const exportCSV = (data: any[], filename: string) => {
     if (data.length === 0) return;
     const headers = Object.keys(data[0]).filter(k => typeof data[0][k] !== "object");
@@ -413,6 +467,9 @@ const AdminDashboard = () => {
           </div>
           <Button variant="outline" size="sm" onClick={() => exportCSV(bookings.map(b => ({ service: b.services?.name, client: b.client_name, professional: b.professional_name, status: b.status, payment: b.payment_status, amount: b.total_amount, fee: b.platform_fee, date: b.created_at, scheduled: b.scheduled_at })), "transactions")}>
             <Download className="mr-1 h-4 w-4" /> Export CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportTransactionsPDF}>
+            <FileText className="mr-1 h-4 w-4" /> Export PDF
           </Button>
         </div>
 
