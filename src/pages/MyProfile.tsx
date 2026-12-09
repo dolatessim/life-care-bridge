@@ -23,6 +23,9 @@ const MyProfile = () => {
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState({ full_name: "", phone: "", avatar_url: "", nif: "", marketing_consent: false });
   const [pendingDeletion, setPendingDeletion] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -54,6 +57,27 @@ const MyProfile = () => {
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
     else toast({ title: "Profile updated!" });
     setSaving(false);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast({ title: "Password too short", description: "Must be at least 8 characters.", variant: "destructive" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Passwords don't match", variant: "destructive" });
+      return;
+    }
+    setChangingPassword(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    else {
+      setNewPassword("");
+      setConfirmPassword("");
+      toast({ title: "Password updated!", description: "Use your new password next time you sign in." });
+    }
+    setChangingPassword(false);
   };
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
@@ -113,11 +137,19 @@ const MyProfile = () => {
             <CardTitle className="flex items-center gap-2 text-lg"><Shield className="h-5 w-5 text-primary" /> Security</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button variant="outline" className="w-full" onClick={async () => {
-              const { error } = await supabase.auth.resetPasswordForEmail(user!.email!, { redirectTo: `${window.location.origin}/reset-password` });
-              if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-              else toast({ title: "Check your email", description: "We've sent you a password reset link." });
-            }}>Change Password</Button>
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <div>
+                <Label htmlFor="newPassword">New Password</Label>
+                <Input id="newPassword" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required placeholder="••••••••" minLength={8} maxLength={128} className="mt-1" />
+              </div>
+              <div>
+                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Input id="confirmPassword" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required placeholder="••••••••" minLength={8} maxLength={128} className="mt-1" />
+              </div>
+              <Button variant="outline" className="w-full" disabled={changingPassword}>
+                {changingPassword ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Updating...</> : "Change Password"}
+              </Button>
+            </form>
           </CardContent>
         </Card>
 
