@@ -4,8 +4,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+// Errors whose message is safe to show the caller. Anything else is reported as a
+// generic failure so internal database / Stripe detail never leaks to the browser.
+class ClientError extends Error {}
 
 // UUID v4 regex
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,11 +34,11 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Missing authorization header");
+    if (!authHeader) throw new ClientError("Missing authorization header");
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
-    if (!user?.email) throw new Error("User not authenticated");
+    if (!user?.email) throw new ClientError("User not authenticated");
 
     const body = await req.json();
     const { serviceId, price, scheduledAt, nif, billingName, healthDataConsent } = body;
@@ -42,35 +47,35 @@ serve(async (req) => {
     let clientNif: string | null = null;
     if (nif !== undefined && nif !== null && String(nif).trim() !== "") {
       const n = String(nif).replace(/\s/g, "");
-      if (!/^[125689]\d{8}$/.test(n)) throw new Error("Invalid NIF");
+      if (!/^[125689]\d{8}$/.test(n)) throw new ClientError("Invalid NIF");
       let sum = 0;
       for (let i = 0; i < 8; i++) sum += Number(n[i]) * (9 - i);
       const check = 11 - (sum % 11);
-      if ((check >= 10 ? 0 : check) !== Number(n[8])) throw new Error("Invalid NIF");
+      if ((check >= 10 ? 0 : check) !== Number(n[8])) throw new ClientError("Invalid NIF");
       clientNif = n;
     }
     const cleanBillingName = typeof billingName === "string" ? billingName.trim().slice(0, 150) : null;
-    if (healthDataConsent !== true) throw new Error("Health data consent is required to book");
+    if (healthDataConsent !== true) throw new ClientError("Health data consent is required to book");
 
     // Validate serviceId is a UUID
     if (!serviceId || typeof serviceId !== "string" || !UUID_RE.test(serviceId)) {
-      throw new Error("Invalid serviceId");
+      throw new ClientError("Invalid serviceId");
     }
     // Validate price is a positive number
     const totalAmount = parseFloat(price);
     if (isNaN(totalAmount) || totalAmount <= 0 || totalAmount > 100000) {
-      throw new Error("Invalid price");
+      throw new ClientError("Invalid price");
     }
     // Validate scheduledAt is a valid ISO date in the future
     if (!scheduledAt || typeof scheduledAt !== "string") {
-      throw new Error("Missing scheduledAt - please select a date and time");
+      throw new ClientError("Missing scheduledAt - please select a date and time");
     }
     const scheduledDate = new Date(scheduledAt);
     if (isNaN(scheduledDate.getTime())) {
-      throw new Error("Invalid scheduledAt date format");
+      throw new ClientError("Invalid scheduledAt date format");
     }
     if (scheduledDate <= new Date()) {
-      throw new Error("Cannot book a time in the past");
+      throw new ClientError("Cannot book a time in the past");
     }
 
     const platformFee = totalAmount * 0.20;
@@ -90,13 +95,13 @@ serve(async (req) => {
       .select("professional_id, duration_minutes, price, is_active, is_online, sessions_count")
       .eq("id", serviceId)
       .single();
-    if (!svc) throw new Error("Service not found");
-    if (!svc.is_active) throw new Error("This service is no longer available");
+    if (!svc) throw new ClientError("Service not found");
+    if (!svc.is_active) throw new ClientError("This service is no longer available");
 
     // Server-side price verification - don't trust client price
     const serverPrice = Number(svc.price);
     if (Math.abs(serverPrice - totalAmount) > 0.01) {
-      throw new Error("Price mismatch - please refresh and try again");
+      throw new ClientError("Price mismatch - please refresh and try again");
     }
 
     const { data: prof } = await supabaseAdmin
@@ -105,7 +110,7 @@ serve(async (req) => {
       .eq("id", svc.professional_id)
       .single();
     if (!prof?.stripe_account_id || !prof.stripe_onboarding_complete) {
-      throw new Error("This professional has not completed payment setup yet");
+      throw new ClientError("This professional has not completed payment setup yet");
     }
 
     // Prevent self-booking
@@ -115,7 +120,7 @@ serve(async (req) => {
       .eq("id", svc.professional_id)
       .single();
     if (profProfile?.user_id === user.id) {
-      throw new Error("You cannot book your own service");
+      throw new ClientError("You cannot book your own service");
     }
 
     // Check for scheduling conflicts
@@ -136,7 +141,7 @@ serve(async (req) => {
         const bEnd = new Date(bStart.getTime() + bDuration * 60000);
         
         if (requestedStart < bEnd && requestedEnd > bStart) {
-          throw new Error("This time slot is already booked. Please choose a different time.");
+          throw new ClientError("This time slot is already booked. Please choose a different time.");
         }
       }
     }
@@ -153,7 +158,7 @@ serve(async (req) => {
         const bEnd = new Date(bt.end_time);
         
         if (requestedStart < bEnd && requestedEnd > bStart) {
-          throw new Error("This time slot is unavailable. The professional has blocked this time.");
+          throw new ClientError("This time slot is unavailable. The professional has blocked this time.");
         }
       }
     }
@@ -176,7 +181,7 @@ serve(async (req) => {
       const wh = workingHoursData.find((h: any) => h.day_of_week === dayOfWeek);
       
       if (!wh || !wh.is_enabled) {
-        throw new Error("The professional is not available on this day.");
+        throw new ClientError("The professional is not available on this day.");
       }
 
       const reqTimeStr = `${get("hour")}:${get("minute")}`;
@@ -185,7 +190,7 @@ serve(async (req) => {
       const whEnd = wh.end_time.slice(0, 5);
       
       if (reqTimeStr < whStart || reqTimeStr >= whEnd) {
-        throw new Error("This time is outside the professional's working hours.");
+        throw new ClientError("This time is outside the professional's working hours.");
       }
     }
 
@@ -290,9 +295,18 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    console.error("create-checkout error:", error);
+    const isClientError = error instanceof ClientError;
+    return new Response(
+      JSON.stringify({
+        error: isClientError
+          ? (error as Error).message
+          : "We could not start the checkout. Please try again.",
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: isClientError ? 400 : 500,
+      }
+    );
   }
 });

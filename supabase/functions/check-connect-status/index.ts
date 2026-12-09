@@ -4,8 +4,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+// Errors whose message is safe to show the caller. Anything else is reported as a
+// generic failure so internal database / Stripe detail never leaks to the browser.
+class ClientError extends Error {}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -31,11 +36,11 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Missing authorization header");
+    if (!authHeader) throw new ClientError("Missing authorization header");
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
-    if (!user) throw new Error("User not authenticated");
+    if (!user) throw new ClientError("User not authenticated");
 
     // Verify user has professional role
     const { data: roleData } = await supabaseAdmin
@@ -45,7 +50,7 @@ serve(async (req) => {
       .eq("role", "professional")
       .single();
 
-    if (!roleData) throw new Error("Only professionals can check connect status");
+    if (!roleData) throw new ClientError("Only professionals can check connect status");
 
     const { data: profile } = await supabaseAdmin
       .from("professional_profiles")
@@ -78,9 +83,17 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Error checking connect status:", error);
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    const isClientError = error instanceof ClientError;
+    return new Response(
+      JSON.stringify({
+        error: isClientError
+          ? (error as Error).message
+          : "We could not check your payout status. Please try again.",
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: isClientError ? 400 : 500,
+      }
+    );
   }
 });

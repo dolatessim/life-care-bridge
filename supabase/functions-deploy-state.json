@@ -3,19 +3,19 @@
   "functions": {
     "check-connect-status": {
       "hasChanged": false,
-      "hash": "36071786208b6554f3b2a480d853986bf6b386f8fcde314fb5bab0bb39436e5e"
+      "hash": "3464ddd15f17bbbc2cec117073ed5a9fda3143d83092983ed2a8cc74c507bfea"
     },
     "create-checkout": {
       "hasChanged": false,
-      "hash": "d04289eb43f94aaeba29ab065c957094803df5fa6f48590b6a862f50c7c9f392"
+      "hash": "dd02805fd55e52dc6893db2a40b72e95a7f4d932263a19926cffe1b16e1c714d"
     },
     "create-connect-account": {
       "hasChanged": false,
-      "hash": "8c0b84ac430c6a7fc7e3b4253f6d245c275cf87640049d63600c1a4ff635a867"
+      "hash": "9e546d8e25c75758e6277e2f43209ececa134f14e3c735f66eb096d8022f339b"
     },
     "refund-booking": {
       "hasChanged": false,
-      "hash": "0489527eab27adfd218401c4199d28c0a2a8c1f62c4d845b3069b6244104aea6"
+      "hash": "5f1664ced40fa437a93a884b6211e226cf7e2402742f0acf12ccd473ec295a79"
     },
     "send-booking-email": {
       "hasChanged": false,
