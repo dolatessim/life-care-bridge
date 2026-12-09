@@ -3,8 +3,19 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, x-internal-secret",
 };
+
+const esc = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const ALLOWED_STATUSES: string[] = ["pending", "confirmed", "completed", "cancelled"];
 
 const statusMessages: Record<string, { subject: string; heading: string; color: string }> = {
   confirmed: { subject: "Booking Confirmed", heading: "Your Booking is Confirmed!", color: "#16a34a" },
@@ -15,7 +26,29 @@ const statusMessages: Record<string, { subject: string; heading: string; color: 
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL") ?? "", serviceKey);
+
+  // Only internal server-side callers may trigger transactional email.
+  const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const headerSecret = (req.headers.get("x-internal-secret") ?? "").trim();
+  let authorized = serviceKey.length > 0 && bearer === serviceKey;
+  if (!authorized && headerSecret) {
+    const { data: secretRow } = await supabaseAdmin
+      .from("internal_function_secrets")
+      .select("value")
+      .eq("name", "internal_caller")
+      .maybeSingle();
+    authorized = !!secretRow?.value && secretRow.value === headerSecret;
+  }
+  if (!authorized) {
+    return new Response(JSON.stringify({ error: "Not authorized" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 401,
+    });
   }
 
   try {
@@ -27,19 +60,19 @@ serve(async (req) => {
       });
     }
 
-    const { bookingId, newStatus, oldStatus } = await req.json();
-    if (!bookingId || !newStatus) throw new Error("Missing bookingId or newStatus");
+    const body = await req.json();
+    const bookingId = body?.bookingId;
+    if (!bookingId) throw new Error("Missing bookingId");
 
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+    const newStatus = ALLOWED_STATUSES.includes(body?.newStatus) ? String(body.newStatus) : "";
+    const oldStatus = ALLOWED_STATUSES.includes(body?.oldStatus) ? String(body.oldStatus) : "";
+    if (!newStatus) throw new Error("Invalid status");
 
     const { data: booking } = await supabaseAdmin
       .from("bookings")
       .select("*, services(name, duration_minutes)")
       .eq("id", bookingId)
-      .single();
+      .maybeSingle();
     if (!booking) throw new Error("Booking not found");
 
     // Get client email and name
@@ -48,7 +81,7 @@ serve(async (req) => {
       .from("profiles")
       .select("full_name")
       .eq("user_id", booking.client_id)
-      .single();
+      .maybeSingle();
 
     if (!clientUser?.email) {
       return new Response(JSON.stringify({ error: "No client email" }), {
@@ -57,18 +90,23 @@ serve(async (req) => {
       });
     }
 
-    const clientName = clientProfile?.full_name || "there";
-    const serviceName = (booking as any).services?.name || "your service";
-    const duration = (booking as any).services?.duration_minutes || 60;
-    const scheduledAt = booking.scheduled_at
-      ? new Date(booking.scheduled_at).toLocaleString("en-US", {
-          weekday: "long", year: "numeric", month: "long", day: "numeric",
-          hour: "numeric", minute: "2-digit",
-        })
-      : "TBD";
+    const clientName = esc(clientProfile?.full_name || "there");
+    const rawServiceName = (booking as any).services?.name || "your service";
+    const serviceName = esc(rawServiceName);
+    const duration = esc((booking as any).services?.duration_minutes || 60);
+    const amount = esc(Number(booking.total_amount ?? 0).toFixed(2));
+    const scheduledAt = esc(
+      booking.scheduled_at
+        ? new Date(booking.scheduled_at).toLocaleString("en-US", {
+            weekday: "long", year: "numeric", month: "long", day: "numeric",
+            hour: "numeric", minute: "2-digit",
+          })
+        : "TBD"
+    );
 
     const info = statusMessages[newStatus] || statusMessages.pending;
     const senderEmail = Deno.env.get("SENDER_EMAIL") || "HealthConnect <onboarding@resend.dev>";
+    const statusLine = oldStatus ? `${oldStatus} &rarr; ${newStatus}` : newStatus;
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -76,7 +114,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: senderEmail,
         to: [clientUser.email],
-        subject: `${info.subject}: ${serviceName}`,
+        subject: `${info.subject}: ${rawServiceName}`,
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: ${info.color};">${info.heading}</h2>
@@ -84,10 +122,10 @@ serve(async (req) => {
             <p>Your booking for <strong>${serviceName}</strong> has been updated to <strong>${newStatus}</strong>.</p>
             <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
               <p style="margin: 4px 0;"><strong>Service:</strong> ${serviceName}</p>
-              <p style="margin: 4px 0;"><strong>Date & Time:</strong> ${scheduledAt}</p>
+              <p style="margin: 4px 0;"><strong>Date &amp; Time:</strong> ${scheduledAt}</p>
               <p style="margin: 4px 0;"><strong>Duration:</strong> ${duration} minutes</p>
-              <p style="margin: 4px 0;"><strong>Amount:</strong> $${booking.total_amount}</p>
-              <p style="margin: 4px 0;"><strong>Status:</strong> ${oldStatus} → ${newStatus}</p>
+              <p style="margin: 4px 0;"><strong>Amount:</strong> €${amount}</p>
+              <p style="margin: 4px 0;"><strong>Status:</strong> ${statusLine}</p>
             </div>
             <p>Log in to your dashboard to view details.</p>
           </div>
@@ -101,7 +139,8 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    console.error("send-booking-status-email error:", error);
+    return new Response(JSON.stringify({ error: "Could not send status email" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
     });

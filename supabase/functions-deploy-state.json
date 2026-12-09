@@ -7,7 +7,7 @@
     },
     "create-checkout": {
       "hasChanged": false,
-      "hash": "b7c026c9ade7f1785b69e379e98c73e424dd4fc729a6b8cff97f8918628507d8"
+      "hash": "d04289eb43f94aaeba29ab065c957094803df5fa6f48590b6a862f50c7c9f392"
     },
     "create-connect-account": {
       "hasChanged": false,
@@ -15,19 +15,19 @@
     },
     "refund-booking": {
       "hasChanged": false,
-      "hash": "63d0e194392820b3b79142b0e83de3edb66c1847ebff01da1e555e2de6be6705"
+      "hash": "0489527eab27adfd218401c4199d28c0a2a8c1f62c4d845b3069b6244104aea6"
     },
     "send-booking-email": {
       "hasChanged": false,
-      "hash": "2697b3e91598be802fe22b6af59fbec200373f8c256efac9c958e502667482d3"
+      "hash": "33d1fb78a1b6cd349c9464dab61a3965155f120f7801a16f2390be85455a6e23"
     },
     "send-booking-reminders": {
       "hasChanged": false,
-      "hash": "0260b5e57b50b05ced3b3f4ec78712ce13ae470638163a56d03bb8a140ddbeac"
+      "hash": "66064546c1ff1c467291a953a4e71161ec82be62f33e27d6c60a57e5ef67105a"
     },
     "send-booking-status-email": {
       "hasChanged": false,
-      "hash": "81fce5bac537e5874e5bc07df8318e1df58fdbbbdf038f0a9b2556440fb9ba52"
+      "hash": "941fbca07bb798b85d55fef514ece173a6406f5e6c3d6827e30be05a09388c3a"
     },
     "stripe-webhook": {
       "hasChanged": false,

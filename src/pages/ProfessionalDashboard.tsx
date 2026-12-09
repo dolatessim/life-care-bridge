@@ -96,7 +96,8 @@ const ProfessionalDashboard = () => {
       .update({ status: "cancelled" })
       .eq("id", bookingId);
     if (updateErr) {
-      toast({ title: t("booking.couldNotCancel"), description: updateErr.message, variant: "destructive" });
+      console.error("Cancel booking failed", updateErr);
+      toast({ title: t("booking.couldNotCancel"), variant: "destructive" });
       return;
     }
     toast({ title: t("booking.cancelled") });
@@ -204,7 +205,8 @@ const ProfessionalDashboard = () => {
     });
 
     if (error) {
-      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
+      console.error("Blocked time save failed", error);
+      toast({ title: t("common.error"), variant: "destructive" });
     } else {
       toast({ title: t("pro.timeBlocked") });
       setBlockDialogOpen(false);
@@ -245,7 +247,8 @@ const ProfessionalDashboard = () => {
     const { error } = await supabase.from("working_hours").insert(rows);
 
     if (error) {
-      toast({ title: t("pro.errorSavingHours"), description: error.message, variant: "destructive" });
+      console.error("Working hours save failed", error);
+      toast({ title: t("pro.errorSavingHours"), variant: "destructive" });
     } else {
       toast({ title: t("pro.hoursSaved") });
       setHoursDialogOpen(false);
@@ -325,7 +328,10 @@ const ProfessionalDashboard = () => {
 
   const toggleServiceActive = async (id: string, current: boolean) => {
     const { error } = await supabase.from("services").update({ is_active: !current }).eq("id", id);
-    if (error) toast({ title: t("common.error"), description: error.message, variant: "destructive" });
+    if (error) {
+      console.error("Service update failed", error);
+      toast({ title: t("common.error"), variant: "destructive" });
+    }
     else fetchData();
   };
 
@@ -360,7 +366,8 @@ const ProfessionalDashboard = () => {
       if (error || !data?.url) throw new Error(error?.message || "Could not start payout setup");
       window.location.href = data.url;
     } catch (err) {
-      toast({ title: t("common.error"), description: (err as Error).message, variant: "destructive" });
+      console.error("Payout setup failed", err);
+      toast({ title: t("common.error"), variant: "destructive" });
     }
   };
 

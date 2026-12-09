@@ -3,22 +3,47 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, x-internal-secret",
 };
 
+const esc = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 // Sends 24h and 1h reminder emails for upcoming confirmed bookings.
-// Designed to be called every ~15 minutes by pg_cron.
+// Designed to be called every ~15 minutes by the scheduled job, which presents
+// the internal caller secret. No other caller may trigger it.
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
+
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", serviceKey);
+
+  const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const headerSecret = (req.headers.get("x-internal-secret") ?? "").trim();
+  let authorized = serviceKey.length > 0 && bearer === serviceKey;
+  if (!authorized && headerSecret) {
+    const { data: secretRow } = await supabase
+      .from("internal_function_secrets")
+      .select("value")
+      .eq("name", "internal_caller")
+      .maybeSingle();
+    authorized = !!secretRow?.value && secretRow.value === headerSecret;
+  }
+  if (!authorized) {
+    return new Response(JSON.stringify({ error: "Not authorized" }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 
   try {
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
 
     const now = new Date();
     const sent: any[] = [];
@@ -53,16 +78,17 @@ serve(async (req) => {
         if (existing) continue;
 
         const { data: { user: clientUser } } = await supabase.auth.admin.getUserById(b.client_id);
-        const { data: clientProfile } = await supabase.from("profiles").select("full_name").eq("user_id", b.client_id).single();
+        const { data: clientProfile } = await supabase.from("profiles").select("full_name").eq("user_id", b.client_id).maybeSingle();
 
-        const serviceName = (b as any).services?.name || "your booking";
+        const rawServiceName = (b as any).services?.name || "your booking";
+        const serviceName = esc(rawServiceName);
         const when = new Date(b.scheduled_at!).toLocaleString("en-US", {
           weekday: "long", month: "long", day: "numeric",
           hour: "numeric", minute: "2-digit",
         });
         const subject = window.kind === "24h"
-          ? `Reminder: ${serviceName} tomorrow`
-          : `Reminder: ${serviceName} in 1 hour`;
+          ? `Reminder: ${rawServiceName} tomorrow`
+          : `Reminder: ${rawServiceName} in 1 hour`;
 
         if (clientUser?.email) {
           const senderEmail = Deno.env.get("SENDER_EMAIL") || "HealthConnect <onboarding@resend.dev>";
@@ -76,11 +102,11 @@ serve(async (req) => {
               html: `
                 <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                   <h2 style="color: #6366f1;">Upcoming Appointment Reminder</h2>
-                  <p>Hi ${clientProfile?.full_name || "there"},</p>
+                  <p>Hi ${esc(clientProfile?.full_name || "there")},</p>
                   <p>This is a friendly reminder for your upcoming appointment:</p>
                   <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
                     <p style="margin: 4px 0;"><strong>Service:</strong> ${serviceName}</p>
-                    <p style="margin: 4px 0;"><strong>When:</strong> ${when}</p>
+                    <p style="margin: 4px 0;"><strong>When:</strong> ${esc(when)}</p>
                   </div>
                   <p>See you soon!</p>
                 </div>`,
@@ -92,7 +118,7 @@ serve(async (req) => {
         await supabase.from("notifications").insert({
           user_id: b.client_id,
           title: window.kind === "24h" ? "Appointment tomorrow" : "Appointment in 1 hour",
-          message: `${serviceName} on ${when}`,
+          message: `${rawServiceName} on ${when}`,
           type: "booking_reminder",
           metadata: { booking_id: b.id, kind: window.kind },
         });
@@ -106,7 +132,7 @@ serve(async (req) => {
     });
   } catch (err) {
     console.error("send-booking-reminders error:", err);
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
+    return new Response(JSON.stringify({ error: "Could not send reminders" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

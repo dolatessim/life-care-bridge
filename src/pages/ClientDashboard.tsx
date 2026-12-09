@@ -104,7 +104,10 @@ const ClientDashboard = () => {
     }
     const { error } = await supabase.from("bookings").update({ status: "cancelled" })
       .eq("id", bookingId).eq("client_id", user!.id);
-    if (error) toast({ title: t("common.error"), description: error.message, variant: "destructive" });
+    if (error) {
+      console.error("Cancel booking failed", error);
+      toast({ title: t("common.error"), description: t("booking.couldNotCancel"), variant: "destructive" });
+    }
     else { toast({ title: t("booking.cancelled") }); fetchBookings(); }
   };
 

@@ -54,7 +54,10 @@ const MyProfile = () => {
     const { error } = await supabase.from("profiles")
       .update({ full_name: profile.full_name.trim(), phone: profile.phone.trim() || null, nif: profile.nif.trim() || null, marketing_consent: profile.marketing_consent })
       .eq("user_id", user!.id);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    if (error) {
+      console.error("Profile update failed", error);
+      toast({ title: "Error", description: "We could not save your profile. Please try again.", variant: "destructive" });
+    }
     else toast({ title: "Profile updated!" });
     setSaving(false);
   };
@@ -71,7 +74,10 @@ const MyProfile = () => {
     }
     setChangingPassword(true);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    if (error) {
+      console.error("Password change failed", error);
+      toast({ title: "Error", description: "We could not change your password. Please try again.", variant: "destructive" });
+    }
     else {
       setNewPassword("");
       setConfirmPassword("");
@@ -173,7 +179,7 @@ const MyProfile = () => {
             <Button variant="outline" className="w-full text-destructive" disabled={pendingDeletion} onClick={async () => {
               if (!window.confirm("Request permanent deletion of your account and data?")) return;
               const { error } = await supabase.from("gdpr_requests").insert({ user_id: user!.id, request_type: "deletion", status: "pending" });
-              if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+              if (error) { console.error("Deletion request failed", error); toast({ title: "Error", description: "We could not send your request. Please try again.", variant: "destructive" }); }
               else { setPendingDeletion(true); toast({ title: "Request received", description: "Our team will delete your data within 30 days." }); }
             }}><Trash2 className="mr-2 h-4 w-4" /> {pendingDeletion ? "Deletion requested" : "Delete my account"}</Button>
           </CardContent>

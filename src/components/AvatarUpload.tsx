@@ -39,7 +39,8 @@ const AvatarUpload = ({ currentUrl, onUploaded }: AvatarUploadProps) => {
       .upload(path, file, { upsert: true });
 
     if (uploadError) {
-      toast({ title: "Upload failed", description: uploadError.message, variant: "destructive" });
+      console.error("Avatar upload failed", uploadError);
+      toast({ title: "Upload failed", description: "We could not upload that photo. Please try again.", variant: "destructive" });
       setUploading(false);
       return;
     }
@@ -53,7 +54,8 @@ const AvatarUpload = ({ currentUrl, onUploaded }: AvatarUploadProps) => {
       .eq("user_id", user.id);
 
     if (updateError) {
-      toast({ title: "Error saving avatar", description: updateError.message, variant: "destructive" });
+      console.error("Avatar save failed", updateError);
+      toast({ title: "Error saving avatar", description: "We could not save your photo. Please try again.", variant: "destructive" });
     } else {
       toast({ title: "Avatar updated!" });
       onUploaded(url);

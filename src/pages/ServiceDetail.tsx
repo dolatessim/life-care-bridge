@@ -185,7 +185,8 @@ const ServiceDetail = () => {
         window.open(data.url, "_blank");
       }
     } catch (err: any) {
-      toast({ title: "Payment Error", description: err.message, variant: "destructive" });
+      console.error("Checkout failed", err);
+      toast({ title: "Payment Error", description: "We could not start the payment. Please try again.", variant: "destructive" });
     }
     setPaying(false);
   };

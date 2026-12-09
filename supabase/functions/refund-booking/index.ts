@@ -54,8 +54,31 @@ serve(async (req) => {
 
     const { data: isAdmin } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" });
 
-    const allowed = booking.client_id === userId || prof?.user_id === userId || isAdmin === true;
+    const isClient = booking.client_id === userId;
+    const isProfessional = prof?.user_id === userId;
+    const allowed = isClient || isProfessional || isAdmin === true;
     if (!allowed) throw new Error("Not authorized to refund this booking");
+
+    // A client may only cancel a booking that has not already happened and has not
+    // already been completed, cancelled or refunded. Professionals and admins keep
+    // discretion to cancel and refund at any point.
+    if (isClient && !isProfessional && isAdmin !== true) {
+      if (booking.status === "completed" || booking.status === "cancelled") {
+        throw new Error("This booking can no longer be cancelled");
+      }
+      if (booking.payment_status === "refunded") {
+        throw new Error("This booking has already been refunded");
+      }
+      if (booking.scheduled_at && new Date(booking.scheduled_at).getTime() <= Date.now()) {
+        throw new Error("This booking can no longer be cancelled");
+      }
+    }
+
+    if (booking.payment_status === "refunded") {
+      return new Response(JSON.stringify({ ok: true, refunded: false, reason: "already_refunded" }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (booking.payment_status !== "paid") {
       // Nothing to refund on Stripe side; just mark cancelled

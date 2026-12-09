@@ -32,12 +32,11 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
-    if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-    } else {
-      setSent(true);
-      toast({ title: "Check your email", description: "We've sent you a password reset link." });
-    }
+    // Always respond the same way, so the form cannot be used to discover
+    // which email addresses have an account.
+    if (error) console.error("Password reset request failed", error);
+    setSent(true);
+    toast({ title: "Check your email", description: "If an account exists for that address, we've sent a password reset link." });
     setSubmitting(false);
   };
 
@@ -58,7 +57,8 @@ const ResetPassword = () => {
     setSubmitting(true);
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      console.error("Password update failed", error);
+      toast({ title: "Error", description: "We could not update your password. Please request a new reset link.", variant: "destructive" });
     } else {
       toast({ title: "Password updated!", description: "You can now sign in with your new password." });
       navigate("/auth");

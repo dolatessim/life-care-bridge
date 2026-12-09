@@ -84,7 +84,9 @@ const Auth = () => {
     if (mode === "signup") {
       const { error } = await signUp(email.trim(), password, fullName.trim(), role);
       if (error) {
-        toast({ title: "Error", description: error.message, variant: "destructive" });
+        // Neutral response: never reveal whether this address already has an account.
+        console.error("Sign up failed", error);
+        toast({ title: "Check your email", description: "If we can create an account for this address, you'll receive a verification link shortly." });
       } else {
         if (role === "professional") {
           toast({ title: "Account created!", description: "Redirecting you to set up payments..." });
@@ -118,7 +120,8 @@ const Auth = () => {
     } else {
       const { error } = await signIn(email.trim(), password);
       if (error) {
-        toast({ title: "Error", description: error.message, variant: "destructive" });
+        console.error("Sign in failed", error);
+        toast({ title: "Sign in failed", description: "Incorrect email or password.", variant: "destructive" });
       }
     }
     setSubmitting(false);

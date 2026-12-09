@@ -42,7 +42,8 @@ const ReviewForm = ({ bookingId, professionalId, clientId, onReviewSubmitted }: 
       });
 
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      console.error("Review submission failed", error);
+      toast({ title: "Error", description: "We could not save your review. Please try again.", variant: "destructive" });
     } else {
       toast({ title: "Review submitted!" });
       onReviewSubmitted();

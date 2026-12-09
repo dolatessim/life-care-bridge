@@ -225,28 +225,42 @@ const AdminDashboard = () => {
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
-    const { error } = await supabase.from("professional_profiles").update({ is_verified: !currentStatus }).eq("id", profId);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else { toast({ title: currentStatus ? "Professional unverified" : "Professional verified" }); fetchAll(); }
+    const { error } = await (supabase as any).rpc("admin_set_professional_verified", {
+      prof_id: profId,
+      verified: !currentStatus,
+    });
+    if (error) {
+      console.error("toggleVerify failed", error);
+      toast({ title: "Error", description: "Could not update verification. Please try again.", variant: "destructive" });
+    } else { toast({ title: currentStatus ? "Professional unverified" : "Professional verified" }); fetchAll(); }
   };
 
   const toggleLicense = async (profId: string, current: boolean) => {
-    const { error } = await supabase.from("professional_profiles").update({ license_verified: !current }).eq("id", profId);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else { toast({ title: current ? "Licence unverified" : "Licence verified" }); fetchAll(); }
+    const { error } = await (supabase as any).rpc("admin_set_license_verified", {
+      prof_id: profId,
+      verified: !current,
+    });
+    if (error) {
+      console.error("toggleLicense failed", error);
+      toast({ title: "Error", description: "Could not update the licence status. Please try again.", variant: "destructive" });
+    } else { toast({ title: current ? "Licence unverified" : "Licence verified" }); fetchAll(); }
   };
 
   const updateGdprRequest = async (id: string, status: "completed" | "rejected") => {
     const { error } = await supabase.from("gdpr_requests").update({ status }).eq("id", id);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else { toast({ title: `Request ${status}` }); fetchAll(); }
+    if (error) {
+      console.error("updateGdprRequest failed", error);
+      toast({ title: "Error", description: "Could not update the request. Please try again.", variant: "destructive" });
+    } else { toast({ title: `Request ${status}` }); fetchAll(); }
   };
 
   const changeUserRole = async (userId: string, newRole: string, roleId?: string) => {
     if (roleId) {
       const { error } = await supabase.from("user_roles").update({ role: newRole as any }).eq("id", roleId);
-      if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-      else { toast({ title: "Role updated" }); fetchAll(); }
+      if (error) {
+        console.error("changeUserRole failed", error);
+        toast({ title: "Error", description: "Could not update the role. Please try again.", variant: "destructive" });
+      } else { toast({ title: "Role updated" }); fetchAll(); }
     }
   };
 

@@ -108,7 +108,8 @@ const RescheduleDialog = ({ open, onOpenChange, booking, onRescheduled }: Resche
       .eq("id", booking.id);
 
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      console.error("Reschedule failed", error);
+      toast({ title: "Could not reschedule", description: "That time is no longer available. Please pick another slot.", variant: "destructive" });
     } else {
       toast({ title: "Booking rescheduled", description: `New time: ${format(scheduledAt, "MMM d, yyyy 'at' h:mm a")}` });
       onOpenChange(false);
