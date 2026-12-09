@@ -21,3 +21,6 @@ verify_jwt = false
 [functions.send-booking-reminders]
 verify_jwt = false
 
+[functions.refund-booking]
+verify_jwt = false
+
