@@ -30,7 +30,7 @@ const Index = () => {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
-          <img src={heroImage.url} alt="Health professionals" className="h-full w-full object-cover" />
+          <img src={heroImage} alt="Health professionals" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-br from-[hsl(224,30%,12%)]/95 via-[hsl(224,30%,12%)]/80 to-[hsl(245,58%,51%)]/60" />
         </div>
         <div className="container relative mx-auto px-4 pt-10 pb-32 md:pt-14 md:pb-40 lg:pt-16 lg:pb-48">
