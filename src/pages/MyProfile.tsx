@@ -43,7 +43,7 @@ const MyProfile = () => {
     e.preventDefault();
     const result = profileSchema.safeParse(profile);
     if (!result.success) {
-      toast({ title: "Validation Error", description: result.error.errors[0]?.message, variant: "destructive" });
+      toast({ title: "Validation Error", description: result.error.issues[0]?.message, variant: "destructive" });
       return;
     }
     if (profile.nif.trim() && !isValidNif(profile.nif)) {
