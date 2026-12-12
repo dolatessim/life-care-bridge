@@ -62,6 +62,9 @@ serve(async (req) => {
       .eq("id", bookingId)
       .maybeSingle();
     if (!booking) throw new Error("Booking not found");
+    const bookingService = booking.services;
+    const serviceName = esc(bookingService?.name || "a service");
+    const duration = esc(bookingService?.duration_minutes || 60);
 
     // Get professional's user_id and email
     const { data: prof } = await supabaseAdmin
@@ -83,8 +86,6 @@ serve(async (req) => {
       .maybeSingle();
 
     const clientName = esc(clientProfile?.full_name || "A client");
-    const serviceName = esc((booking as any).services?.name || "a service");
-    const duration = esc((booking as any).services?.duration_minutes || 60);
     const amount = esc(Number(booking.total_amount ?? 0).toFixed(2));
     const profTitle = esc(prof.title || "");
     const scheduledAt = esc(
@@ -97,7 +98,7 @@ serve(async (req) => {
     );
 
     const senderEmail = Deno.env.get("SENDER_EMAIL") || "HealthConnect <onboarding@resend.dev>";
-    const results: any[] = [];
+    const results: { to: string; data: unknown }[] = [];
 
     // Email to professional
     if (profUser?.email) {
@@ -107,7 +108,7 @@ serve(async (req) => {
         body: JSON.stringify({
           from: senderEmail,
           to: [profUser.email],
-          subject: `New Booking: ${(booking as any).services?.name || "a service"}`,
+          subject: `New Booking: ${bookingService?.name || "a service"}`,
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #16a34a;">New Booking Received!</h2>
@@ -134,7 +135,7 @@ serve(async (req) => {
         body: JSON.stringify({
           from: senderEmail,
           to: [clientUser.email],
-          subject: `Booking Confirmed: ${(booking as any).services?.name || "a service"}`,
+          subject: `Booking Confirmed: ${bookingService?.name || "a service"}`,
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #16a34a;">Booking Confirmed!</h2>

@@ -3,10 +3,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Star } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import type { Tables } from "@/integrations/supabase/types";
 
 interface ReviewsListProps {
   professionalId: string;
 }
+
+type ReviewRow = Tables<"reviews_public">;
+type ReviewWithName = Pick<ReviewRow, "id" | "rating" | "comment" | "created_at" | "client_id"> & { client_name: string };
+type AvgRatingRow = { avg_rating: number; review_count: number };
 
 const StarRating = ({ rating }: { rating: number }) => (
   <div className="flex gap-0.5">
@@ -23,34 +28,34 @@ const StarRating = ({ rating }: { rating: number }) => (
 );
 
 const ReviewsList = ({ professionalId }: ReviewsListProps) => {
-  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<ReviewWithName[]>([]);
   const [stats, setStats] = useState({ avg: 0, count: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchReviews = async () => {
       const [{ data: reviewsData }, { data: statsData }] = await Promise.all([
-        (supabase as any)
+        supabase
           .from("reviews_public")
           .select("id, rating, comment, created_at, client_id")
           .eq("professional_id", professionalId)
           .order("created_at", { ascending: false })
           .limit(20),
-        (supabase as any).rpc("get_professional_avg_rating", { prof_id: professionalId }),
+        supabase.rpc("get_professional_avg_rating", { prof_id: professionalId }),
       ]);
 
       if (reviewsData && reviewsData.length > 0) {
         // Get client names
-        const clientIds = [...new Set(reviewsData.map((r: any) => r.client_id))];
-        const { data: profiles } = await (supabase as any)
+        const clientIds = [...new Set(reviewsData.map((r) => r.client_id).filter((x): x is string => !!x))];
+        const { data: profiles } = await supabase
           .from("profiles_public")
           .select("user_id, full_name")
           .in("user_id", clientIds);
 
-        const nameMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
+        const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
 
         setReviews(
-          reviewsData.map((r: any) => ({
+          reviewsData.map((r) => ({
             ...r,
             client_name: nameMap.get(r.client_id) || "Client",
           }))
@@ -58,7 +63,8 @@ const ReviewsList = ({ professionalId }: ReviewsListProps) => {
       }
 
       if (statsData && statsData.length > 0) {
-        setStats({ avg: Number(statsData[0].avg_rating), count: Number(statsData[0].review_count) });
+        const s = statsData[0] as AvgRatingRow;
+        setStats({ avg: Number(s.avg_rating), count: Number(s.review_count) });
       }
       setLoading(false);
     };

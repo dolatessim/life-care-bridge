@@ -31,7 +31,7 @@ const ReviewForm = ({ bookingId, professionalId, clientId, onReviewSubmitted }: 
     }
 
     setSubmitting(true);
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("reviews")
       .insert({
         booking_id: bookingId,

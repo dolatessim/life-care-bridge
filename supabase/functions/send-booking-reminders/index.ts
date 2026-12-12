@@ -46,7 +46,7 @@ serve(async (req) => {
     if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
 
     const now = new Date();
-    const sent: any[] = [];
+    const sent: { bookingId: string; kind: string }[] = [];
 
     for (const window of [
       { kind: "24h", lower: 23.5 * 3600 * 1000, upper: 24.5 * 3600 * 1000 },
@@ -72,7 +72,7 @@ serve(async (req) => {
           .select("id")
           .eq("type", "booking_reminder")
           .eq("user_id", b.client_id)
-          .contains("metadata", { booking_id: b.id, kind: window.kind } as any)
+          .contains("metadata", { booking_id: b.id, kind: window.kind })
           .limit(1)
           .maybeSingle();
         if (existing) continue;
@@ -80,7 +80,7 @@ serve(async (req) => {
         const { data: { user: clientUser } } = await supabase.auth.admin.getUserById(b.client_id);
         const { data: clientProfile } = await supabase.from("profiles").select("full_name").eq("user_id", b.client_id).maybeSingle();
 
-        const rawServiceName = (b as any).services?.name || "your booking";
+        const rawServiceName = b.services?.name || "your booking";
         const serviceName = esc(rawServiceName);
         const when = new Date(b.scheduled_at!).toLocaleString("en-US", {
           weekday: "long", month: "long", day: "numeric",

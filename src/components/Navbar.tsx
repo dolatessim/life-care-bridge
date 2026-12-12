@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Heart, LogOut, Menu, X, User } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

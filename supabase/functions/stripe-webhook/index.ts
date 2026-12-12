@@ -84,8 +84,10 @@ serve(async (req) => {
       }
       case "charge.refunded":
       case "payment_intent.canceled": {
-        const obj = event.data.object as any;
-        const piId = obj.payment_intent || obj.id;
+        const obj = event.data.object as Stripe.Charge | Stripe.PaymentIntent;
+        const piId = "payment_intent" in obj && obj.payment_intent
+          ? typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent.id
+          : obj.id;
         if (piId) {
           await supabaseAdmin
             .from("bookings")
