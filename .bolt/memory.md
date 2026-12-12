@@ -22,8 +22,7 @@
 
 ## Decisions, constraints & rationale
 
-- **Supabase migration to user's external project in progress.** Project URL supplied: `https://pjvtvieitemobccxqxqi.supabase.co`. Still awaiting the `anon` public key and `service_role` secret (secrets must never be stored in memory). To create the DB schema, user was offered Option A (database connection string URI, recommended) or Option B (a SQL setup file to paste into the Supabase SQL Editor); choice not yet made.
-- Migration plan: app settings + full DB schema moved from here; Stripe secrets, payment/email services, and the reminder scheduler must be deployed by the user via Supabase CLI or dashboard. Live site breaks until services exist in the new project — do it in one go. Only data to carry over is the admin account (re-signup + admin role).
+- **Supabase migration to external project cancelled by user.** Database stays on the current project; no migration will be performed. If revisited later, requires project URL plus anon/service_role keys (secrets must never be stored in memory) and a schema-creation choice (DB connection string vs SQL setup file).
 - Admin account `admin@kuramos.pt` (name "KURAMOS Admin", admin role); only one admin. Recreated via normal sign-up after a cascade delete. Password issued and must be changed by user — never stored here.
 - In-app change-password replaces email reset because admin email isn't a real inbox. "Forgot password" page is email-based; only works for real inboxes.
 - Blank-screen root cause fixed earlier: app read empty `VITE_SUPABASE_PUBLISHABLE_KEY`; correct env is `VITE_SUPABASE_ANON_KEY`. Blank screen = runtime JS crash; diagnose via deployed bundle. Custom auth storage broker + i18n layer must stay crash-free at startup.
@@ -33,12 +32,11 @@
 - Blocked-time reasons and private profile details hidden from signed-out users; invoices accessible only to their owner.
 - Weak/leaked passwords rejected.
 - Deploy detects changes by file timestamps — touch files to force deploy; per-session deploy limits possible.
-- Audit (earlier session) — ported missing DB feature layer from Lovable migration (NIF, invoices/sequence, insurers, online services, session packs, GDPR requests, licence verification trigger); rescheduling paid bookings; pack-session-as-used permission; reminder scheduler (every 15 min, 24h/1h reminders); checkout timezone (Lisbon) validation; admin revenue counts paid-only; admin GDPR Requests tab (Complete/Reject); currency symbols; audit log cap 200→1000.
-- Transactions PDF export: jsPDF + table plugin (first PDF lib in project), client-side only; landscape "KURAMOS — Transactions Report" with totals, date, count, page numbers; same data as CSV export.
+- Audit (earlier session) — ported missing DB feature layer (NIF, invoices/sequence, insurers, online services, session packs, GDPR requests, licence verification trigger); rescheduling paid bookings; pack-session-as-used permission; reminder scheduler (every 15 min, 24h/1h reminders); checkout timezone (Lisbon) validation; admin revenue counts paid-only; admin GDPR Requests tab (Complete/Reject); currency symbols; audit log cap 200→1000.
+- Transactions PDF export: jsPDF + table plugin, client-side only; landscape "KURAMOS — Transactions Report" with totals, date, count, page numbers; same data as CSV export.
 
 ## Open questions & assumptions
 
 - Google sign-in does not exist; requires platform auth settings connection before app-side wiring.
 - Booking confirmation emails fire at checkout start, not after payment — abandoned checkouts still email the professional; bigger rework if changed.
-- Awaiting from user: `anon` key, `service_role` secret, and either a DB connection string (Option A) or agreement to Option B (SQL file via SQL Editor) — needed to build the schema on the external project.
 - Unconfirmed: post-audit fixes published; admin password changed; env-key fix resolved live blank screen; Stripe test vs live mode and webhook config; whether `admin@kuramos.pt` domain has mail configured; whether PDF export button published.
