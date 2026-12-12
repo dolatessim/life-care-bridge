@@ -4,10 +4,33 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 
+type InvoiceBooking = {
+  id: string;
+  invoice_number: string | null;
+  invoice_issued_at: string | null;
+  created_at: string;
+  billing_name: string | null;
+  client_nif: string | null;
+  total_amount: number;
+  sessions_total: number;
+  scheduled_at: string | null;
+  professional_id: string;
+  services: { name: string | null; sessions_count: number | null } | null;
+};
+
+type InvoicePro = {
+  user_id: string | null;
+  title: string | null;
+  license_body: string | null;
+  license_number: string | null;
+  location: string | null;
+  full_name?: string | null;
+};
+
 const Invoice = () => {
   const { id } = useParams();
-  const [b, setB] = useState<any>(null);
-  const [pro, setPro] = useState<any>(null);
+  const [b, setB] = useState<InvoiceBooking | null>(null);
+  const [pro, setPro] = useState<InvoicePro | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -15,9 +38,9 @@ const Invoice = () => {
       const { data } = await supabase.from("bookings").select("*, services(name, sessions_count)").eq("id", id!).maybeSingle();
       setB(data);
       if (data) {
-        const { data: p } = await (supabase as any).from("professional_profiles_public")
+        const { data: p } = await supabase.from("professional_profiles_public")
           .select("user_id, title, license_body, license_number, location").eq("id", data.professional_id).maybeSingle();
-        const { data: n } = p ? await (supabase as any).from("profiles_public").select("full_name").eq("user_id", p.user_id).maybeSingle() : { data: null };
+        const { data: n } = p ? await supabase.from("profiles_public").select("full_name").eq("user_id", p.user_id).maybeSingle() : { data: null };
         setPro({ ...p, full_name: n?.full_name });
       }
       setLoading(false);

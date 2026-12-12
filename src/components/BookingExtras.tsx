@@ -3,8 +3,19 @@ import { Video, FileText, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
+export interface BookingExtrasBooking {
+  id: string;
+  status: string;
+  is_online: boolean | null;
+  meeting_url: string | null;
+  payment_status: string | null;
+  sessions_total: number | null;
+  sessions_used: number | null;
+  invoice_number: string | null;
+}
+
 interface Props {
-  booking: any;
+  booking: BookingExtrasBooking;
   canMarkSession?: boolean;
   onChange?: () => void;
 }

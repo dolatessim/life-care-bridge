@@ -6,13 +6,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Star, MapPin, Clock, Award, ArrowLeft, ArrowRight } from "lucide-react";
 import ReviewsList from "@/components/ReviewsList";
+import type { Tables } from "@/integrations/supabase/types";
+
+type ProfPublicRow = Pick<
+  Tables<"professional_profiles_public">,
+  "id" | "user_id" | "title" | "bio" | "location" | "experience_years" | "specialty" | "is_verified"
+>;
+type ServiceRow = Tables<"services">;
 import ServiceCard from "@/components/ServiceCard";
 import { useFavorites } from "@/hooks/useFavorites";
 
 const ProfessionalProfile = () => {
   const { id } = useParams();
-  const [profile, setProfile] = useState<any>(null);
-  const [services, setServices] = useState<any[]>([]);
+  const [profile, setProfile] = useState<ProfPublicRow | null>(null);
+  const [services, setServices] = useState<ServiceRow[]>([]);
   const [name, setName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +28,7 @@ const ProfessionalProfile = () => {
   useEffect(() => {
     const fetch = async () => {
       if (!id) return;
-      const { data: prof } = await (supabase as any)
+      const { data: prof } = await supabase
         .from("professional_profiles_public")
         .select("id, user_id, title, bio, location, experience_years, specialty, is_verified")
         .eq("id", id)
@@ -31,7 +38,7 @@ const ProfessionalProfile = () => {
       setProfile(prof);
 
       const [{ data: profileData }, { data: svcs }] = await Promise.all([
-        (supabase as any).from("profiles_public").select("full_name, avatar_url").eq("user_id", prof.user_id).single(),
+        supabase.from("profiles_public").select("full_name, avatar_url").eq("user_id", prof.user_id).single(),
         supabase.from("services").select("*").eq("professional_id", id).eq("is_active", true),
       ]);
 

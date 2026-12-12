@@ -1,8 +1,8 @@
 import BookingExtras from "@/components/BookingExtras";
 import { PT_DISTRICTS, PT_INSURERS, LICENSE_BODIES } from "@/lib/nif";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import ProfessionalAnalytics from "@/components/ProfessionalAnalytics";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay, isAfter, isBefore } from "date-fns";
 import { useTranslation } from "react-i18next";
+import type { Tables } from "@/integrations/supabase/types";
 
 const CATEGORIES = ["Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers", "Occupational Therapists", "Dermocosmetics", "Osteopaths"];
 
@@ -40,6 +41,13 @@ type WorkingHour = {
   is_enabled: boolean;
 };
 
+type ProProfile = Tables<"professional_profiles_self">;
+type ProService = Tables<"services">;
+type ProBlockedTime = Tables<"blocked_times_owner">;
+type ProBooking = Tables<"bookings"> & {
+  services: { name: string | null; duration_minutes: number | null } | null;
+};
+
 const DEFAULT_WORKING_HOURS: WorkingHour[] = DAYS_OF_WEEK.map((d) => ({
   day_of_week: d.value,
   start_time: "09:00:00",
@@ -51,17 +59,17 @@ const ProfessionalDashboard = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const tStatus = (s: string) => t(`status.${s}`, { defaultValue: s });
+  const tStatus = (s: string | null) => t(`status.${s ?? ""}`, { defaultValue: s ?? "" });
   const dayLabel = (v: number) => t(`days.${DAY_KEYS[v]}`);
   const dayShort = (v: number) => t(`days.${DAY_SHORT_KEYS[v]}`);
-  const [profile, setProfile] = useState<any>(null);
-  const [services, setServices] = useState<any[]>([]);
-  const [bookings, setBookings] = useState<any[]>([]);
-  const [blockedTimes, setBlockedTimes] = useState<any[]>([]);
+  const [profile, setProfile] = useState<ProProfile | null>(null);
+  const [services, setServices] = useState<ProService[]>([]);
+  const [bookings, setBookings] = useState<ProBooking[]>([]);
+  const [blockedTimes, setBlockedTimes] = useState<ProBlockedTime[]>([]);
   const [workingHours, setWorkingHours] = useState<WorkingHour[]>(DEFAULT_WORKING_HOURS);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingService, setEditingService] = useState<any>(null);
+  const [editingService, setEditingService] = useState<ProService | null>(null);
   const [form, setForm] = useState({ name: "", description: "", price: "", duration_minutes: "60", category: "Doctors", is_online: false, sessions_count: "1" });
   const [selectedCalDate, setSelectedCalDate] = useState<Date>(new Date());
 
@@ -104,7 +112,7 @@ const ProfessionalDashboard = () => {
     fetchData();
   };
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
 
@@ -141,29 +149,34 @@ const ProfessionalDashboard = () => {
       if (hours && hours.length > 0) {
         // Merge fetched hours with defaults for any missing days
         const merged = DAYS_OF_WEEK.map((d) => {
-          const existing = hours.find((h: any) => h.day_of_week === d.value);
-          if (existing) return existing as WorkingHour;
+          const existing = hours.find((h) => h.day_of_week === d.value);
+          if (existing) return existing;
           return DEFAULT_WORKING_HOURS[d.value];
         });
         setWorkingHours(merged);
       }
     }
     setLoading(false);
-  };
+  }, [user]);
 
-  useEffect(() => { fetchData(); }, [user]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   // Stats
-  const now = new Date();
-  const pastBookings = useMemo(() => bookings.filter(b => {
-    if (!b.scheduled_at) return true;
-    return isBefore(new Date(b.scheduled_at), now);
-  }), [bookings]);
+  const pastBookings = useMemo(() => {
+    const now = new Date();
+    return bookings.filter(b => {
+      if (!b.scheduled_at) return true;
+      return isBefore(new Date(b.scheduled_at), now);
+    });
+  }, [bookings]);
 
-  const futureConfirmed = useMemo(() => bookings.filter(b => {
-    if (!b.scheduled_at) return false;
-    return isAfter(new Date(b.scheduled_at), now) && b.status !== "cancelled";
-  }), [bookings]);
+  const futureConfirmed = useMemo(() => {
+    const now = new Date();
+    return bookings.filter(b => {
+      if (!b.scheduled_at) return false;
+      return isAfter(new Date(b.scheduled_at), now) && b.status !== "cancelled";
+    });
+  }, [bookings]);
 
   // Calendar helpers
   const bookingsOnDate = useMemo(() => {
@@ -222,9 +235,9 @@ const ProfessionalDashboard = () => {
   };
 
   // Working hours handlers
-  const updateWorkingHour = (dayOfWeek: number, field: keyof WorkingHour, value: any) => {
+  const updateWorkingHour = (dayOfWeek: number, patch: Partial<WorkingHour>) => {
     setWorkingHours((prev) =>
-      prev.map((wh) => (wh.day_of_week === dayOfWeek ? { ...wh, [field]: value } : wh))
+      prev.map((wh) => (wh.day_of_week === dayOfWeek ? { ...wh, ...patch } : wh))
     );
   };
 
@@ -341,7 +354,7 @@ const ProfessionalDashboard = () => {
     fetchData();
   };
 
-  const openEdit = (s: any) => {
+  const openEdit = (s: ProService) => {
     setEditingService(s);
     setForm({
       name: s.name,
@@ -395,7 +408,7 @@ const ProfessionalDashboard = () => {
                       <div key={wh.day_of_week} className="flex items-center gap-3 rounded-lg border p-3">
                         <Switch
                           checked={wh.is_enabled}
-                          onCheckedChange={(v) => updateWorkingHour(wh.day_of_week, "is_enabled", v)}
+                          onCheckedChange={(v) => updateWorkingHour(wh.day_of_week, { is_enabled: v })}
                         />
                         <span className={`w-24 text-sm font-medium ${!wh.is_enabled ? "text-muted-foreground" : ""}`}>
                           {label}
@@ -404,7 +417,7 @@ const ProfessionalDashboard = () => {
                           <div className="flex items-center gap-2 flex-1">
                             <Select
                               value={formatTime(wh.start_time)}
-                              onValueChange={(v) => updateWorkingHour(wh.day_of_week, "start_time", v)}
+                              onValueChange={(v) => updateWorkingHour(wh.day_of_week, { start_time: v })}
                             >
                               <SelectTrigger className="w-[100px] h-8 text-xs">
                                 <SelectValue />
@@ -418,7 +431,7 @@ const ProfessionalDashboard = () => {
                             <span className="text-muted-foreground text-xs">{t("pro.to")}</span>
                             <Select
                               value={formatTime(wh.end_time)}
-                              onValueChange={(v) => updateWorkingHour(wh.day_of_week, "end_time", v)}
+                              onValueChange={(v) => updateWorkingHour(wh.day_of_week, { end_time: v })}
                             >
                               <SelectTrigger className="w-[100px] h-8 text-xs">
                                 <SelectValue />

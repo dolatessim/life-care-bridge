@@ -36,6 +36,16 @@ interface ServiceRow {
 
 const CATEGORIES = ["All", "Doctors", "Psychologists", "Nutritionists", "Physiotherapy", "Personal Trainers", "Occupational Therapists", "Dermocosmetics", "Osteopaths"];
 
+type ProfRow = {
+  id: string | null;
+  user_id: string | null;
+  title: string | null;
+  location: string | null;
+  district: string | null;
+  insurers: string[] | null;
+  license_verified: boolean | null;
+};
+
 const BrowseServices = () => {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get("category") || "all";
@@ -60,22 +70,22 @@ const BrowseServices = () => {
 
       if (data) {
         // Get professional info via public view
-        const profIds = [...new Set((data as any[]).map((s: any) => s.professional_id).filter(Boolean))];
-        const { data: profs } = await (supabase as any)
+        const profIds = [...new Set(data.map((s) => s.professional_id).filter(Boolean))];
+        const { data: profs } = await supabase
           .from("professional_profiles_public")
           .select("id, user_id, title, location, district, insurers, license_verified")
           .in("id", profIds);
 
-        const profMap = new Map((profs as any[])?.map((p: any) => [p.id, p]) || []);
+        const profMap = new Map((profs ?? []).map((p) => [p.id, p]));
 
         // Fetch profile names
-        const userIds = [...new Set((profs as any[])?.map((p: any) => p.user_id).filter(Boolean) || [])];
-        const { data: profiles } = await (supabase as any)
+        const userIds = [...new Set((profs ?? []).map((p) => p.user_id).filter((x): x is string => !!x))];
+        const { data: profiles } = await supabase
           .from("profiles_public")
           .select("user_id, full_name")
           .in("user_id", userIds);
 
-        const profileMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
+        const profileMap = new Map((profiles ?? []).map((p) => [p.user_id, p.full_name]));
 
         // Fetch ratings for all professionals
         const ratingPromises = profIds.map((pid: string) =>
@@ -89,8 +99,8 @@ const BrowseServices = () => {
         });
 
         setServices(
-          (data as any[]).map((s: any) => {
-            const prof = profMap.get(s.professional_id) || {};
+          data.map((s) => {
+            const prof = (profMap.get(s.professional_id) ?? {}) as Partial<ProfRow>;
             const rating = ratingMap.get(s.professional_id);
             return {
               ...s,
@@ -101,7 +111,7 @@ const BrowseServices = () => {
                 insurers: prof.insurers || [],
                 license_verified: !!prof.license_verified,
                 user_id: prof.user_id || "",
-                profiles: { full_name: profileMap.get(prof.user_id) || "Professional" },
+                profiles: { full_name: profileMap.get(prof.user_id ?? "") || "Professional" },
               },
               avgRating: rating?.avg_rating ?? 0,
               reviewCount: rating?.review_count ?? 0,

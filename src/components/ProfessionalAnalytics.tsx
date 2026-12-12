@@ -23,9 +23,22 @@ import {
 import { format, subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, isSameMonth } from "date-fns";
 import { TrendingUp, BarChart3, PieChart as PieChartIcon } from "lucide-react";
 
+interface AnalyticsService {
+  name?: string | null;
+}
+
+interface AnalyticsBooking {
+  status: string | null;
+  scheduled_at: string | null;
+  payment_status: string | null;
+  total_amount: number | string | null;
+  platform_fee: number | string | null;
+  services?: AnalyticsService | null;
+}
+
 interface ProfessionalAnalyticsProps {
-  bookings: any[];
-  services: any[];
+  bookings: AnalyticsBooking[];
+  services: AnalyticsService[];
 }
 
 const COLORS = [

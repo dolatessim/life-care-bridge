@@ -137,7 +137,7 @@ serve(async (req) => {
     if (existingBookings) {
       for (const booking of existingBookings) {
         const bStart = new Date(booking.scheduled_at!);
-        const bDuration = (booking as any).services?.duration_minutes || 60;
+        const bDuration = booking.services?.duration_minutes || 60;
         const bEnd = new Date(bStart.getTime() + bDuration * 60000);
         
         if (requestedStart < bEnd && requestedEnd > bStart) {
@@ -178,7 +178,7 @@ serve(async (req) => {
       const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
       const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
       const dayOfWeek = dayMap[get("weekday")] ?? requestedStart.getUTCDay();
-      const wh = workingHoursData.find((h: any) => h.day_of_week === dayOfWeek);
+      const wh = workingHoursData.find((h) => h.day_of_week === dayOfWeek);
       
       if (!wh || !wh.is_enabled) {
         throw new ClientError("The professional is not available on this day.");
@@ -250,12 +250,12 @@ serve(async (req) => {
       session = await stripe.checkout.sessions.create({
         ...sessionParams,
         payment_method_types: PT_METHODS,
-      } as any);
+      } as Stripe.Checkout.SessionCreateParams);
     } catch (e) {
       // If MB WAY / Multibanco aren't activated on the Stripe account yet,
       // fall back to whatever methods the account has enabled.
       console.error("Checkout with PT payment methods failed, falling back:", (e as Error).message);
-      session = await stripe.checkout.sessions.create(sessionParams as any);
+      session = await stripe.checkout.sessions.create(sessionParams as Stripe.Checkout.SessionCreateParams);
     }
 
     // Create booking record
