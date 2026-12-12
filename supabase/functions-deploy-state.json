@@ -7,7 +7,7 @@
     },
     "create-checkout": {
       "hasChanged": false,
-      "hash": "dd02805fd55e52dc6893db2a40b72e95a7f4d932263a19926cffe1b16e1c714d"
+      "hash": "7d0da160314e10f4c77d50e2d85a7a7193246ff7e4e89a598e1bb7b615bf7dec"
     },
     "create-connect-account": {
       "hasChanged": false,
@@ -19,19 +19,19 @@
     },
     "send-booking-email": {
       "hasChanged": false,
-      "hash": "33d1fb78a1b6cd349c9464dab61a3965155f120f7801a16f2390be85455a6e23"
+      "hash": "8321b518b48f13b7fb9c1514f6e9b33bb4f9507883bbf51f8cd87be115e8feba"
     },
     "send-booking-reminders": {
       "hasChanged": false,
-      "hash": "66064546c1ff1c467291a953a4e71161ec82be62f33e27d6c60a57e5ef67105a"
+      "hash": "7d238460e20a1f1ed52990029744d0479642a4780cba36130cca653a82046e7d"
     },
     "send-booking-status-email": {
       "hasChanged": false,
-      "hash": "941fbca07bb798b85d55fef514ece173a6406f5e6c3d6827e30be05a09388c3a"
+      "hash": "9ca7950a9c7d708e697295009a4b43f89603eb0072f4c15596add010b46a4f9c"
     },
     "stripe-webhook": {
       "hasChanged": false,
-      "hash": "bd2dc45e9ebd4fe24a6e88faf5d68efbcf1762034c06df6c88c6f8233e9cec34"
+      "hash": "beb1271487c93631f2473402030891c190c652ba731124898c0bdca0902de3d8"
     }
   }
 }

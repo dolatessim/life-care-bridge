@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,12 +31,39 @@ type WorkingHourEntry = {
   is_enabled: boolean;
 };
 
+type ProfPublicDetail = {
+  id: string | null;
+  user_id: string | null;
+  title: string | null;
+  bio: string | null;
+  location: string | null;
+  experience_years: number | null;
+  license_body: string | null;
+  license_number: string | null;
+  license_verified: boolean | null;
+  insurers: string[] | null;
+};
+
+type ServiceDetailData = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  duration_minutes: number | null;
+  category: string;
+  professional_id: string;
+  is_online: boolean | null;
+  sessions_count: number | null;
+  professional_name: string;
+  professional_profiles: ProfPublicDetail;
+};
+
 const ServiceDetail = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [service, setService] = useState<any>(null);
+  const [service, setService] = useState<ServiceDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
@@ -58,10 +85,10 @@ const ServiceDetail = () => {
         .single();
 
       if (data) {
-        const profId = (data as any).professional_id;
+        const profId = data.professional_id;
 
         // Get professional info via public view
-        const { data: profData } = await (supabase as any)
+        const { data: profData } = await supabase
           .from("professional_profiles_public")
           .select("id, user_id, title, bio, location, experience_years, license_body, license_number, license_verified, insurers")
           .eq("id", profId)
@@ -70,7 +97,7 @@ const ServiceDetail = () => {
         const profUserId = profData?.user_id;
 
         const [{ data: profile }, { data: bookings }, { data: blocks }, { data: hours }] = await Promise.all([
-          (supabase as any).from("profiles_public").select("full_name").eq("user_id", profUserId).single(),
+          supabase.from("profiles_public").select("full_name").eq("user_id", profUserId).single(),
           supabase.from("bookings").select("scheduled_at, services(duration_minutes)")
             .eq("professional_id", profId).neq("status", "cancelled").not("scheduled_at", "is", null),
           supabase.from("blocked_times_public").select("start_time, end_time").eq("professional_id", profId),
@@ -79,13 +106,13 @@ const ServiceDetail = () => {
 
         setService({
           ...data,
-          professional_name: (profile as any)?.full_name || "Professional",
-          professional_profiles: profData || {},
+          professional_name: profile?.full_name || "Professional",
+          professional_profiles: (profData ?? {}) as ProfPublicDetail,
         });
 
         if (bookings) {
           setBookedSlots(
-            bookings.map((b: any) => {
+            bookings.map((b) => {
               const start = new Date(b.scheduled_at);
               const dur = b.services?.duration_minutes || 60;
               return { start, end: new Date(start.getTime() + dur * 60000) };
@@ -93,7 +120,7 @@ const ServiceDetail = () => {
           );
         }
         if (blocks) {
-          setBlockedSlots(blocks.map((bt: any) => ({ start: new Date(bt.start_time), end: new Date(bt.end_time) })));
+          setBlockedSlots(blocks.map((bt) => ({ start: new Date(bt.start_time), end: new Date(bt.end_time) })));
         }
         if (hours) {
           setWorkingHours(hours as WorkingHourEntry[]);
@@ -184,7 +211,7 @@ const ServiceDetail = () => {
       if (data?.url) {
         window.open(data.url, "_blank");
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Checkout failed", err);
       toast({ title: "Payment Error", description: "We could not start the payment. Please try again.", variant: "destructive" });
     }

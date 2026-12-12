@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,8 +17,92 @@ import { useToast } from "@/hooks/use-toast";
 import { Users, DollarSign, Calendar, TrendingUp, Activity, ShieldCheck, CreditCard, UserCheck, Search, Download, CheckCircle, XCircle, FileClock, FileText, CalendarIcon, RotateCcw, Trash2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTable, { __createTable, __drawTable } from "jspdf-autotable";
 import { format, subDays, subWeeks, subMonths, startOfDay, endOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
+import type { Database, Json } from "@/integrations/supabase/types";
+
+type AdminBooking = {
+  id: string;
+  status: string;
+  payment_status: string | null;
+  total_amount: number;
+  platform_fee: number;
+  created_at: string;
+  scheduled_at: string | null;
+  client_id: string;
+  professional_id: string;
+  services: { name: string | null; price: number | null; category: string | null } | null;
+  client_name: string;
+  professional_name: string;
+};
+
+type AdminUser = {
+  id: string | null;
+  user_id: string | null;
+  full_name: string | null;
+  phone: string | null;
+  created_at: string | null;
+  role: string;
+  role_id?: string;
+};
+
+type AdminProfessional = {
+  id: string | null;
+  title: string | null;
+  specialty: string | null;
+  location: string | null;
+  experience_years: number | null;
+  is_verified: boolean | null;
+  license_verified: boolean | null;
+  license_body: string | null;
+  license_number: string | null;
+  stripe_onboarding_complete: boolean | null;
+  created_at: string | null;
+  user_id: string | null;
+};
+
+type AdminService = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  duration_minutes: number | null;
+  is_active: boolean | null;
+  created_at: string | null;
+};
+
+type AdminRole = { id: string; user_id: string; role: string };
+
+type AuditEntry = {
+  id: string;
+  action: string;
+  actor_id: string | null;
+  target_table: string | null;
+  target_user_id: string | null;
+  old_value: Json | null;
+  new_value: Json | null;
+  metadata: Json | null;
+  created_at: string;
+};
+
+type GdprRequest = {
+  id: string;
+  user_id: string;
+  request_type: string;
+  status: string;
+  created_at: string;
+};
+
+type AuditRange = "all" | "24h" | "7d" | "30d" | "90d" | "custom";
+
+const isRecord = (v: Json | null | undefined): v is Record<string, Json | undefined> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const jsonStr = (v: Json | undefined): string | undefined =>
+  typeof v === "string" ? v : undefined;
+
+const jsonNum = (v: Json | undefined): number | undefined =>
+  typeof v === "number" ? v : undefined;
 
 const AdminDashboard = () => {
   const { role, loading: authLoading } = useAuth();
@@ -28,13 +112,13 @@ const AdminDashboard = () => {
     revenue: 0, fees: 0, paidBookings: 0, unpaidBookings: 0,
     verifiedPros: 0, avgServicePrice: 0, totalServiceValue: 0,
   });
-  const [bookings, setBookings] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
-  const [professionals, setProfessionals] = useState<any[]>([]);
-  const [services, setServices] = useState<any[]>([]);
-  const [allRoles, setAllRoles] = useState<any[]>([]);
-  const [auditLog, setAuditLog] = useState<any[]>([]);
-  const [gdprRequests, setGdprRequests] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<AdminBooking[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [professionals, setProfessionals] = useState<AdminProfessional[]>([]);
+  const [services, setServices] = useState<AdminService[]>([]);
+  const [allRoles, setAllRoles] = useState<AdminRole[]>([]);
+  const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
+  const [gdprRequests, setGdprRequests] = useState<GdprRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "90d">("30d");
@@ -48,13 +132,13 @@ const AdminDashboard = () => {
   };
   const _saved = loadAuditFilters();
   const [auditActionFilter, setAuditActionFilter] = useState<string>(_saved?.action ?? "all");
-  const [auditRangeFilter, setAuditRangeFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d" | "custom">(_saved?.range ?? "all");
+  const [auditRangeFilter, setAuditRangeFilter] = useState<AuditRange>(_saved?.range ?? "all");
   const [auditDateFrom, setAuditDateFrom] = useState<Date | undefined>(_saved?.from ? new Date(_saved.from) : undefined);
   const [auditDateTo, setAuditDateTo] = useState<Date | undefined>(_saved?.to ? new Date(_saved.to) : undefined);
   const [auditSearch, setAuditSearch] = useState<string>(_saved?.search ?? "");
 
   useEffect(() => {
-    try {
+      try {
       window.localStorage.setItem(AUDIT_FILTERS_KEY, JSON.stringify({
         action: auditActionFilter,
         range: auditRangeFilter,
@@ -62,7 +146,7 @@ const AdminDashboard = () => {
         to: auditDateTo ? auditDateTo.toISOString() : null,
         search: auditSearch,
       }));
-    } catch {}
+    } catch { /* localStorage unavailable (private mode) — filters simply won't persist */ }
   }, [auditActionFilter, auditRangeFilter, auditDateFrom, auditDateTo, auditSearch]);
 
   // Route protection handled by ProtectedRoute component
@@ -84,33 +168,33 @@ const AdminDashboard = () => {
     const allBookings = bookingsRes.data || [];
     const roles = rolesRes.data || [];
 
-    const enrichedUsers = allUsers.map((u: any) => {
-      const userRole = roles.find((r: any) => r.user_id === u.user_id);
+    const enrichedUsers = allUsers.map((u) => {
+      const userRole = roles.find((r) => r.user_id === u.user_id);
       return { ...u, role: userRole?.role || "client", role_id: userRole?.id };
     });
 
-    const paidBookingsAll = allBookings.filter((b: any) => b.payment_status === "paid");
-    const totalRevenue = paidBookingsAll.reduce((s: number, b: any) => s + Number(b.total_amount || 0), 0);
-    const totalFees = paidBookingsAll.reduce((s: number, b: any) => s + Number(b.platform_fee || 0), 0);
+    const paidBookingsAll = allBookings.filter((b) => b.payment_status === "paid");
+    const totalRevenue = paidBookingsAll.reduce((s: number, b) => s + Number(b.total_amount || 0), 0);
+    const totalFees = paidBookingsAll.reduce((s: number, b) => s + Number(b.platform_fee || 0), 0);
     const paidCount = paidBookingsAll.length;
-    const verifiedCount = allProfs.filter((p: any) => p.is_verified).length;
-    const avgPrice = allServices.length > 0 ? allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0) / allServices.length : 0;
+    const verifiedCount = allProfs.filter((p) => p.is_verified).length;
+    const avgPrice = allServices.length > 0 ? allServices.reduce((s: number, svc) => s + Number(svc.price || 0), 0) / allServices.length : 0;
 
     setStats({
       users: allUsers.length, professionals: allProfs.length, services: allServices.length,
       bookings: allBookings.length, revenue: totalRevenue, fees: totalFees,
       paidBookings: paidCount, unpaidBookings: allBookings.length - paidCount,
       verifiedPros: verifiedCount, avgServicePrice: avgPrice,
-      totalServiceValue: allServices.reduce((s: number, svc: any) => s + Number(svc.price || 0), 0),
+      totalServiceValue: allServices.reduce((s: number, svc) => s + Number(svc.price || 0), 0),
     });
-    const nameByUser = new Map(allUsers.map((u: any) => [u.user_id, u.full_name]));
-    const profById = new Map(allProfs.map((p: any) => [p.id, p]));
-    setBookings(allBookings.map((b: any) => {
-      const prof: any = profById.get(b.professional_id);
+    const nameByUser = new Map(allUsers.map((u) => [u.user_id, u.full_name]));
+    const profById = new Map(allProfs.map((p) => [p.id, p]));
+    setBookings(allBookings.map((b) => {
+      const prof = profById.get(b.professional_id);
       return {
         ...b,
-        client_name: nameByUser.get(b.client_id) || "",
-        professional_name: (prof && (nameByUser.get(prof.user_id) || prof.title)) || "",
+        client_name: (b.client_id && nameByUser.get(b.client_id)) || "",
+        professional_name: (prof && ((prof.user_id && nameByUser.get(prof.user_id)) || prof.title)) || "",
       };
     }));
     setUsers(enrichedUsers);
@@ -129,10 +213,10 @@ const AdminDashboard = () => {
     const now = new Date();
     const daysBack = chartRange === "7d" ? 7 : chartRange === "30d" ? 30 : 90;
     const cutoff = subDays(now, daysBack);
-    const paidBookings = bookings.filter((b: any) => b.payment_status === "paid" && isAfter(new Date(b.created_at), cutoff));
+    const paidBookings = bookings.filter((b) => b.payment_status === "paid" && isAfter(new Date(b.created_at), cutoff));
 
     const buckets: Record<string, { revenue: number; fees: number; count: number }> = {};
-    paidBookings.forEach((b: any) => {
+    paidBookings.forEach((b) => {
       const key = chartRange === "7d"
         ? format(new Date(b.created_at), "EEE")
         : format(new Date(b.created_at), "MMM d");
@@ -149,51 +233,51 @@ const AdminDashboard = () => {
   const filteredBookings = useMemo(() => {
     if (!searchTerm) return bookings;
     const q = searchTerm.toLowerCase();
-    return bookings.filter((b: any) => b.services?.name?.toLowerCase().includes(q) || b.status?.toLowerCase().includes(q) || b.payment_status?.toLowerCase().includes(q) || b.client_name?.toLowerCase().includes(q) || b.professional_name?.toLowerCase().includes(q));
+    return bookings.filter((b) => b.services?.name?.toLowerCase().includes(q) || b.status?.toLowerCase().includes(q) || b.payment_status?.toLowerCase().includes(q) || b.client_name?.toLowerCase().includes(q) || b.professional_name?.toLowerCase().includes(q));
   }, [bookings, searchTerm]);
 
   const filteredUsers = useMemo(() => {
     if (!searchTerm) return users;
     const q = searchTerm.toLowerCase();
-    return users.filter((u: any) => u.full_name?.toLowerCase().includes(q) || u.role?.toLowerCase().includes(q));
+    return users.filter((u) => u.full_name?.toLowerCase().includes(q) || u.role?.toLowerCase().includes(q));
   }, [users, searchTerm]);
 
   const filteredProfessionals = useMemo(() => {
     if (!searchTerm) return professionals;
     const q = searchTerm.toLowerCase();
-    return professionals.filter((p: any) => p.title?.toLowerCase().includes(q) || p.specialty?.toLowerCase().includes(q) || p.location?.toLowerCase().includes(q));
+    return professionals.filter((p) => p.title?.toLowerCase().includes(q) || p.specialty?.toLowerCase().includes(q) || p.location?.toLowerCase().includes(q));
   }, [professionals, searchTerm]);
 
   const auditActions = useMemo(() => {
     const set = new Set<string>();
-    auditLog.forEach((a: any) => a.action && set.add(a.action));
+    auditLog.forEach((a) => a.action && set.add(a.action));
     return Array.from(set).sort();
   }, [auditLog]);
 
   const filteredAuditLog = useMemo(() => {
     let data = auditLog;
     if (auditActionFilter !== "all") {
-      data = data.filter((a: any) => a.action === auditActionFilter);
+      data = data.filter((a) => a.action === auditActionFilter);
     }
     if (auditRangeFilter === "custom") {
       if (auditDateFrom) {
         const from = startOfDay(auditDateFrom).getTime();
-        data = data.filter((a: any) => new Date(a.created_at).getTime() >= from);
+        data = data.filter((a) => new Date(a.created_at).getTime() >= from);
       }
       if (auditDateTo) {
         const to = endOfDay(auditDateTo).getTime();
-        data = data.filter((a: any) => new Date(a.created_at).getTime() <= to);
+        data = data.filter((a) => new Date(a.created_at).getTime() <= to);
       }
     } else if (auditRangeFilter !== "all") {
       const hours = auditRangeFilter === "24h" ? 24 : auditRangeFilter === "7d" ? 24 * 7 : auditRangeFilter === "30d" ? 24 * 30 : 24 * 90;
       const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
-      data = data.filter((a: any) => new Date(a.created_at) >= cutoff);
+      data = data.filter((a) => new Date(a.created_at) >= cutoff);
     }
     const q = auditSearch.trim().toLowerCase();
     if (q) {
-      data = data.filter((a: any) => {
-        const actor = users.find((u: any) => u.user_id === a.actor_id);
-        const target = users.find((u: any) => u.user_id === a.target_user_id);
+      data = data.filter((a) => {
+        const actor = users.find((u) => u.user_id === a.actor_id);
+        const target = users.find((u) => u.user_id === a.target_user_id);
         return (
           (actor?.full_name?.toLowerCase().includes(q)) ||
           (target?.full_name?.toLowerCase().includes(q)) ||
@@ -214,7 +298,7 @@ const AdminDashboard = () => {
     setAuditSearch("");
   };
   const clearSavedAuditFilters = () => {
-    try { window.localStorage.removeItem(AUDIT_FILTERS_KEY); } catch {}
+    try { window.localStorage.removeItem(AUDIT_FILTERS_KEY); } catch { /* ignore */ }
     resetAuditFilters();
     toast({ title: "Saved filters cleared", description: "Audit log filters reset to defaults." });
   };
@@ -225,7 +309,7 @@ const AdminDashboard = () => {
 
   // Actions
   const toggleVerify = async (profId: string, currentStatus: boolean) => {
-    const { error } = await (supabase as any).rpc("admin_set_professional_verified", {
+    const { error } = await supabase.rpc("admin_set_professional_verified", {
       prof_id: profId,
       verified: !currentStatus,
     });
@@ -236,7 +320,7 @@ const AdminDashboard = () => {
   };
 
   const toggleLicense = async (profId: string, current: boolean) => {
-    const { error } = await (supabase as any).rpc("admin_set_license_verified", {
+    const { error } = await supabase.rpc("admin_set_license_verified", {
       prof_id: profId,
       verified: !current,
     });
@@ -256,7 +340,7 @@ const AdminDashboard = () => {
 
   const changeUserRole = async (userId: string, newRole: string, roleId?: string) => {
     if (roleId) {
-      const { error } = await supabase.from("user_roles").update({ role: newRole as any }).eq("id", roleId);
+      const { error } = await supabase.from("user_roles").update({ role: newRole as Database["public"]["Enums"]["app_role"] }).eq("id", roleId);
       if (error) {
         console.error("changeUserRole failed", error);
         toast({ title: "Error", description: "Could not update the role. Please try again.", variant: "destructive" });
@@ -265,7 +349,7 @@ const AdminDashboard = () => {
   };
 
   const exportTransactionsPDF = () => {
-    const rows = bookings.map((b: any) => ({
+    const rows = bookings.map((b) => ({
       service: b.services?.name || "—",
       client: b.client_name || "—",
       professional: b.professional_name || "—",
@@ -307,7 +391,23 @@ const AdminDashboard = () => {
       },
     });
 
-    const finalY = (doc as any).lastAutoTable?.finalY ?? 27;
+    const table = __createTable(doc, {
+      startY: 27,
+      head: [["Service", "Client", "Professional", "Status", "Payment", "Amount (€)", "Fee (€)", "Date", "Scheduled"]],
+      body: rows.map((r) => [r.service, r.client, r.professional, r.status, r.payment, r.amount, r.fee, r.date, r.scheduled]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [41, 128, 185], textColor: 255 },
+      alternateRowStyles: { fillColor: [245, 247, 250] },
+      columnStyles: { 5: { halign: "right" }, 6: { halign: "right" } },
+      didDrawPage: () => {
+        const page = doc.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(130);
+        doc.text(`Page ${page}`, doc.internal.pageSize.getWidth() - 20, doc.internal.pageSize.getHeight() - 8);
+      },
+    });
+    __drawTable(doc, table);
+    const finalY = table.finalY ?? 27;
     doc.setFontSize(10);
     doc.setTextColor(30);
     doc.text(`Total revenue: €${totalAmount.toFixed(2)}   |   Total platform fees: €${totalFees.toFixed(2)}`, 14, finalY + 10);
@@ -316,7 +416,7 @@ const AdminDashboard = () => {
     toast({ title: "PDF downloaded", description: "The transactions report was saved to your downloads." });
   };
 
-  const exportCSV = (data: any[], filename: string) => {
+  const exportCSV = (data: Record<string, unknown>[], filename: string) => {
     if (data.length === 0) return;
     const headers = Object.keys(data[0]).filter(k => typeof data[0][k] !== "object");
     const csvRows = [headers.join(",")];
@@ -441,7 +541,7 @@ const AdminDashboard = () => {
                 <CardTitle className="text-lg">Revenue Trends</CardTitle>
                 <CardDescription>Revenue and platform fees over time</CardDescription>
               </div>
-              <Select value={chartRange} onValueChange={(v) => setChartRange(v as any)}>
+              <Select value={chartRange} onValueChange={(v) => setChartRange(v as typeof chartRange)}>
                 <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="7d">Last 7 days</SelectItem>
@@ -525,7 +625,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredBookings.slice(0, 50).map((b: any) => (
+                      {filteredBookings.slice(0, 50).map((b) => (
                         <TableRow key={b.id}>
                           <TableCell className="font-medium">{b.services?.name || "—"}</TableCell>
                           <TableCell className="text-sm">{b.client_name || "—"}</TableCell>
@@ -578,7 +678,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredUsers.map((u: any) => (
+                      {filteredUsers.map((u) => (
                         <TableRow key={u.id}>
                           <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
                           <TableCell>
@@ -637,7 +737,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredProfessionals.map((p: any) => (
+                      {filteredProfessionals.map((p) => (
                         <TableRow key={p.id}>
                           <TableCell className="font-medium">{p.title || "—"}</TableCell>
                           <TableCell>
@@ -704,7 +804,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {services.map((s: any) => (
+                      {services.map((s) => (
                         <TableRow key={s.id}>
                           <TableCell className="font-medium">{s.name}</TableCell>
                           <TableCell><Badge variant="outline" className="text-[10px]">{s.category}</Badge></TableCell>
@@ -748,8 +848,8 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {gdprRequests.map((r: any) => {
-                        const user = users.find((u: any) => u.user_id === r.user_id);
+                      {gdprRequests.map((r) => {
+                        const user = users.find((u) => u.user_id === r.user_id);
                         return (
                           <TableRow key={r.id}>
                             <TableCell className="font-medium">{user?.full_name || r.user_id?.slice(0, 8)}</TableCell>
@@ -817,7 +917,7 @@ const AdminDashboard = () => {
                     <Select
                       value={auditRangeFilter}
                       onValueChange={(v) => {
-                        setAuditRangeFilter(v as any);
+                        setAuditRangeFilter(v as AuditRange);
                         if (v !== "custom") {
                           setAuditDateFrom(undefined);
                           setAuditDateTo(undefined);
@@ -934,11 +1034,14 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredAuditLog.map((entry: any) => {
-                        const actor = users.find((u: any) => u.user_id === entry.actor_id);
-                        const target = users.find((u: any) => u.user_id === entry.target_user_id);
-                        const oldRole = entry.old_value?.role;
-                        const newRole = entry.new_value?.role;
+                      {filteredAuditLog.map((entry) => {
+                        const actor = users.find((u) => u.user_id === entry.actor_id);
+                        const target = users.find((u) => u.user_id === entry.target_user_id);
+                        const oldValue = isRecord(entry.old_value) ? entry.old_value : undefined;
+                        const newValue = isRecord(entry.new_value) ? entry.new_value : undefined;
+                        const metadata = isRecord(entry.metadata) ? entry.metadata : undefined;
+                        const oldRole = jsonStr(oldValue?.role);
+                        const newRole = jsonStr(newValue?.role);
                         return (
                           <TableRow key={entry.id}>
                             <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
@@ -964,88 +1067,88 @@ const AdminDashboard = () => {
                                 )
                               ) : entry.action === 'professional_verified' || entry.action === 'professional_unverified' ? (
                                 <span className="text-muted-foreground">
-                                  {entry.new_value?.title ? <span className="font-medium text-foreground">{entry.new_value.title}: </span> : null}
+                                  {jsonStr(newValue?.title) ? <span className="font-medium text-foreground">{jsonStr(newValue?.title)}: </span> : null}
                                   <Badge variant={entry.action === 'professional_verified' ? 'default' : 'secondary'} className="text-[10px]">
                                     {entry.action === 'professional_verified' ? 'verified' : 'unverified'}
                                   </Badge>
                                 </span>
                               ) : entry.action === 'service_deleted' ? (
                                 <span className="text-muted-foreground">
-                                  <span className="font-medium text-foreground">{entry.old_value?.name || '—'}</span>
-                                  {entry.old_value?.price != null && <> • €{Number(entry.old_value.price).toFixed(2)}</>}
-                                  {entry.old_value?.category && <> • {entry.old_value.category}</>}
+                                  <span className="font-medium text-foreground">{jsonStr(oldValue?.name) || '—'}</span>
+                                  {jsonNum(oldValue?.price) != null && <> • €{Number(jsonNum(oldValue?.price)).toFixed(2)}</>}
+                                  {jsonStr(oldValue?.category) && <> • {jsonStr(oldValue?.category)}</>}
                                 </span>
                               ) : entry.action === 'booking_rescheduled' ? (
                                 <span className="text-muted-foreground">
-                                  {entry.metadata?.service_name && (
-                                    <span className="font-medium text-foreground">{entry.metadata.service_name}: </span>
+                                  {jsonStr(metadata?.service_name) && (
+                                    <span className="font-medium text-foreground">{jsonStr(metadata?.service_name)}: </span>
                                   )}
                                   <Badge variant="outline" className="text-[10px] mr-1">rescheduled</Badge>
-                                  {entry.old_value?.scheduled_at && (
+                                  {jsonStr(oldValue?.scheduled_at) && (
                                     <span className="text-xs">
-                                      {new Date(entry.old_value.scheduled_at).toLocaleString()} → {entry.new_value?.scheduled_at ? new Date(entry.new_value.scheduled_at).toLocaleString() : '—'}
+                                      {new Date(jsonStr(oldValue?.scheduled_at)!).toLocaleString()} → {jsonStr(newValue?.scheduled_at) ? new Date(jsonStr(newValue?.scheduled_at)!).toLocaleString() : '—'}
                                     </span>
                                   )}
                                 </span>
                               ) : entry.action?.startsWith('booking_payment_') ? (
                                 <span className="text-muted-foreground">
-                                  {entry.metadata?.service_name && (
-                                    <span className="font-medium text-foreground">{entry.metadata.service_name}: </span>
+                                  {jsonStr(metadata?.service_name) && (
+                                    <span className="font-medium text-foreground">{jsonStr(metadata?.service_name)}: </span>
                                   )}
                                   <Badge variant="outline" className="text-[10px] mr-1">payment</Badge>
-                                  {entry.old_value?.payment_status && (
+                                  {jsonStr(oldValue?.payment_status) && (
                                     <>
-                                      <Badge variant="secondary" className="text-[10px]">{entry.old_value.payment_status}</Badge>{' → '}
+                                      <Badge variant="secondary" className="text-[10px]">{jsonStr(oldValue?.payment_status)}</Badge>{' → '}
                                     </>
                                   )}
                                   <Badge
                                     variant={
-                                      entry.new_value?.payment_status === 'paid' ? 'default'
-                                      : entry.new_value?.payment_status === 'refunded' ? 'destructive'
+                                      jsonStr(newValue?.payment_status) === 'paid' ? 'default'
+                                      : jsonStr(newValue?.payment_status) === 'refunded' ? 'destructive'
                                       : 'secondary'
                                     }
                                     className="text-[10px]"
                                   >
-                                    {entry.new_value?.payment_status || '—'}
+                                    {jsonStr(newValue?.payment_status) || '—'}
                                   </Badge>
                                 </span>
                               ) : entry.action?.startsWith('booking_') ? (
                                 <span className="text-muted-foreground">
-                                  {entry.metadata?.service_name && (
-                                    <span className="font-medium text-foreground">{entry.metadata.service_name}: </span>
+                                  {jsonStr(metadata?.service_name) && (
+                                    <span className="font-medium text-foreground">{jsonStr(metadata?.service_name)}: </span>
                                   )}
-                                  {entry.old_value?.status && (
+                                  {jsonStr(oldValue?.status) && (
                                     <>
-                                      <Badge variant="secondary" className="text-[10px]">{entry.old_value.status}</Badge>{' → '}
+                                      <Badge variant="secondary" className="text-[10px]">{jsonStr(oldValue?.status)}</Badge>{' → '}
                                     </>
                                   )}
                                   <Badge
                                     variant={
-                                      entry.new_value?.status === 'completed' ? 'default'
-                                      : entry.new_value?.status === 'cancelled' ? 'destructive'
+                                      jsonStr(newValue?.status) === 'completed' ? 'default'
+                                      : jsonStr(newValue?.status) === 'cancelled' ? 'destructive'
                                       : 'secondary'
                                     }
                                     className="text-[10px]"
                                   >
-                                    {entry.new_value?.status || entry.action.replace('booking_', '')}
+                                    {jsonStr(newValue?.status) || entry.action.replace('booking_', '')}
                                   </Badge>
                                 </span>
                               ) : entry.action === 'service_created' ? (
                                 <span className="text-muted-foreground">
                                   <Badge variant="default" className="text-[10px] mr-1">new</Badge>
-                                  <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
-                                  {entry.new_value?.price != null && <> • €{Number(entry.new_value.price).toFixed(2)}</>}
-                                  {entry.new_value?.category && <> • {entry.new_value.category}</>}
+                                  <span className="font-medium text-foreground">{jsonStr(newValue?.name) || '—'}</span>
+                                  {jsonNum(newValue?.price) != null && <> • €{Number(jsonNum(newValue?.price)).toFixed(2)}</>}
+                                  {jsonStr(newValue?.category) && <> • {jsonStr(newValue?.category)}</>}
                                 </span>
                               ) : entry.action === 'service_updated' ? (
                                 <span className="text-muted-foreground">
-                                  <span className="font-medium text-foreground">{entry.new_value?.name || '—'}</span>
-                                  {entry.new_value?.changes && (
+                                  <span className="font-medium text-foreground">{jsonStr(newValue?.name) || '—'}</span>
+                                  {isRecord(newValue?.changes) && (
                                     <span className="ml-1 text-xs">
-                                      {Object.keys(entry.new_value.changes).slice(0, 3).map((k) => (
+                                      {Object.keys(newValue.changes).slice(0, 3).map((k) => (
                                         <Badge key={k} variant="secondary" className="text-[10px] ml-1">{k}</Badge>
                                       ))}
-                                      {Object.keys(entry.new_value.changes).length > 3 && <span className="ml-1">+{Object.keys(entry.new_value.changes).length - 3}</span>}
+                                      {Object.keys(newValue.changes).length > 3 && <span className="ml-1">+{Object.keys(newValue.changes).length - 3}</span>}
                                     </span>
                                   )}
                                 </span>
@@ -1054,11 +1157,11 @@ const AdminDashboard = () => {
                                   {entry.action === 'professional_stripe_changed' && (
                                     <Badge variant="destructive" className="text-[10px] mr-1">stripe</Badge>
                                   )}
-                                  {entry.new_value?.changes && Object.keys(entry.new_value.changes).slice(0, 4).map((k) => (
+                                  {isRecord(newValue?.changes) && Object.keys(newValue.changes).slice(0, 4).map((k) => (
                                     <Badge key={k} variant="secondary" className="text-[10px] ml-1">{k}</Badge>
                                   ))}
-                                  {entry.new_value?.changes && Object.keys(entry.new_value.changes).length > 4 && (
-                                    <span className="ml-1 text-xs">+{Object.keys(entry.new_value.changes).length - 4}</span>
+                                  {isRecord(newValue?.changes) && Object.keys(newValue.changes).length > 4 && (
+                                    <span className="ml-1 text-xs">+{Object.keys(newValue.changes).length - 4}</span>
                                   )}
                                 </span>
                               ) : "—"}

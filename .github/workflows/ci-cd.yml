@@ -1,7 +1,10 @@
+
 name: CI/CD
+
 on:
   push:
     branches: [dev]
+
   workflow_dispatch:
     inputs:
       step:
@@ -11,123 +14,355 @@ on:
         options:
           - update-staging
           - release-to-main
+
 permissions:
   contents: read
+
 concurrency:
   group: ci-cd-${{ github.event_name }}
   cancel-in-progress: false
+
 jobs:
   check:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
+
       - name: Scan for leaked secrets
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
-      - run: npm run lint --if-present
-        continue-on-error: true
-      - run: npm test --if-present
-      - run: npm run build
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
   collect:
+    if: github.event_name == 'push'
     needs: check
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+
     steps:
       - uses: actions/checkout@v6
         with:
           ref: checked
-          ssh-key: ${{ secrets.DEPLOY_KEY }}
           fetch-depth: 0
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+
       - name: Promote dev to checked
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git merge --no-ff "$GITHUB_SHA" -m "Promote dev to checked"
+
+          git fetch origin dev
+          git merge "${{ github.sha }}" --no-edit
           git push origin checked
-  stage:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.step == 'update-staging'
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 30
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
     steps:
-      - name: Notify Slack - Staging started
-        uses: slackapi/slack-github-action@v2
-        continue-on-error: true
-        with:
-          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
-          webhook-type: incoming-webhook
-          payload: |
-            {
-              "text": ":rocket: *STAGING DEPLOYMENT STARTED*\nRepository: life-care-bridge\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
-            }
+      - name: Configure deployment
+        id: config
+        env:
+          DEPLOY_STEP: ${{ inputs.step }}
+        run: |
+          if [ "$DEPLOY_STEP" = "update-staging" ]; then
+            echo "environment=Staging" >> "$GITHUB_OUTPUT"
+            echo "source=checked" >> "$GITHUB_OUTPUT"
+            echo "target=staging" >> "$GITHUB_OUTPUT"
+            echo "url=https://staging-life-care-bridge.vercel.app" >> "$GITHUB_OUTPUT"
+          elif [ "$DEPLOY_STEP" = "release-to-main" ]; then
+            echo "environment=Production" >> "$GITHUB_OUTPUT"
+            echo "source=staging" >> "$GITHUB_OUTPUT"
+            echo "target=main" >> "$GITHUB_OUTPUT"
+            echo "url=https://life-care-bridge.vercel.app" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
+
+      - name: Notify Slack - deployment started
+        env:
+          ENVIRONMENT: ${{ steps.config.outputs.environment }}
+          WEBSITE_URL: ${{ steps.config.outputs.url }}
+          SOURCE: ${{ steps.config.outputs.source }}
+          TARGET: ${{ steps.config.outputs.target }}
+        run: |
+          MESSAGE=$(printf \
+            ':rocket: *%s deployment started*\n\n*Branch:* `%s` → `%s`\n*Triggered by:* %s\n*Website:* %s\n<%s/%s/actions/runs/%s|View GitHub Actions run>' \
+            "$ENVIRONMENT" "$SOURCE" "$TARGET" \
+            "$GITHUB_ACTOR" "$WEBSITE_URL" \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+
+          jq -n --arg text "$MESSAGE" '{text: $text}' |
+            curl --fail-with-body --silent --show-error \
+              --max-time 20 \
+              -H "Content-Type: application/json" \
+              -d @- "$SLACK_WEBHOOK_URL"
+
       - uses: actions/checkout@v6
         with:
-          ref: staging
-          ssh-key: ${{ secrets.DEPLOY_KEY }}
+          ref: ${{ steps.config.outputs.target }}
           fetch-depth: 0
-      - name: Update staging from checked
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Merge and push
+        id: push
+        env:
+          SOURCE: ${{ steps.config.outputs.source }}
+          TARGET: ${{ steps.config.outputs.target }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git merge --no-ff origin/checked -m "Update staging from checked"
-          git push origin staging
-      - name: Notify Slack - Staging finished
-        if: always()
-        uses: slackapi/slack-github-action@v2
-        continue-on-error: true
-        with:
-          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
-          webhook-type: incoming-webhook
-          payload: |
-            {
-              "text": "${{ job.status == 'success' && ':white_check_mark: *SUCCESS*' || ':x: *FAILED*' }} — *STAGING DEPLOYMENT FINISHED*\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
-            }
-  release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.step == 'release-to-main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Notify Slack - Production release started
-        uses: slackapi/slack-github-action@v2
-        continue-on-error: true
-        with:
-          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
-          webhook-type: incoming-webhook
-          payload: |
-            {
-              "text": ":rocket: *PRODUCTION RELEASE STARTED*\nRepository: life-care-bridge\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
-            }
-      - uses: actions/checkout@v6
-        with:
-          ref: main
-          ssh-key: ${{ secrets.DEPLOY_KEY }}
-          fetch-depth: 0
-      - name: Release staging to main
+
+          git fetch origin "$SOURCE" "$TARGET"
+          git merge "origin/$SOURCE" --no-edit
+          git push origin "$TARGET"
+
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for Vercel deployment
+        id: vercel
+        timeout-minutes: 16
+        env:
+          COMMIT_SHA: ${{ steps.push.outputs.sha }}
+          TARGET: ${{ steps.config.outputs.target }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git merge --no-ff origin/staging -m "Release staging to main"
-          git push origin main
-      - name: Notify Slack - Production release finished
+          set -euo pipefail
+
+          echo "Waiting for Vercel deployment of $COMMIT_SHA"
+
+          for attempt in $(seq 1 60); do
+
+            RESPONSE=$(curl --fail-with-body --silent --show-error \
+              --max-time 15 \
+              --get "https://api.vercel.com/v6/deployments" \
+              -H "Authorization: Bearer $VERCEL_TOKEN" \
+              --data-urlencode "projectId=$VERCEL_PROJECT_ID" \
+              --data-urlencode "teamId=$VERCEL_ORG_ID" \
+              --data-urlencode "limit=100")
+
+            DEPLOYMENT=$(echo "$RESPONSE" | jq -c \
+              --arg sha "$COMMIT_SHA" \
+              --arg branch "$TARGET" \
+              '[.deployments[] |
+                select(
+                  (.meta.githubCommitSha // .gitSource.sha // "") == $sha
+                  and
+                  (.meta.githubCommitRef // .gitSource.ref // "") == $branch
+                )
+              ] | sort_by(.created) | last // empty')
+
+            if [ -z "$DEPLOYMENT" ]; then
+              echo "Attempt $attempt: deployment not found yet."
+              sleep 15
+              continue
+            fi
+
+            STATE=$(echo "$DEPLOYMENT" | jq -r '.readyState // .state // "UNKNOWN"')
+            DEPLOYMENT_URL=$(echo "$DEPLOYMENT" | jq -r '.url // empty')
+
+            echo "Attempt $attempt: Vercel status = $STATE"
+
+            if [ -n "$DEPLOYMENT_URL" ]; then
+              echo "url=https://$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
+            fi
+
+            case "$STATE" in
+              READY)
+                echo "Vercel deployment successful."
+                exit 0
+                ;;
+              ERROR|CANCELED)
+                echo "reason=Vercel deployment returned $STATE" >> "$GITHUB_OUTPUT"
+                exit 1
+                ;;
+            esac
+
+            sleep 15
+          done
+
+          echo "reason=Timed out waiting for Vercel deployment" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Check website availability
+        id: website
+        env:
+          WEBSITE_URL: ${{ steps.config.outputs.url }}
+        run: |
+          for attempt in $(seq 1 12); do
+
+            HTTP_STATUS=$(curl --silent --show-error \
+              --location \
+              --max-time 15 \
+              --output /dev/null \
+              --write-out "%{http_code}" \
+              "$WEBSITE_URL" || true)
+
+            echo "Attempt $attempt: Website HTTP $HTTP_STATUS"
+
+            if [ "$HTTP_STATUS" = "200" ]; then
+              echo "Website is responding."
+              exit 0
+            fi
+
+            sleep 10
+          done
+
+          echo "reason=Website did not return HTTP 200" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Check Supabase database health
+        id: supabase
+        if: ${{ !cancelled() && steps.vercel.outcome == 'success' }}
+        env:
+          WEBSITE_URL: ${{ steps.config.outputs.url }}
+        run: |
+          for attempt in $(seq 1 6); do
+
+            HTTP_STATUS=$(curl --silent --show-error \
+              --max-time 15 \
+              --output health-response.json \
+              --write-out "%{http_code}" \
+              "$WEBSITE_URL/api/health" || true)
+
+            echo "Attempt $attempt: Health endpoint HTTP $HTTP_STATUS"
+
+            if [ "$HTTP_STATUS" = "200" ] && \
+              jq -e \
+                '.status == "healthy" and
+                 .application == "ok" and
+                 .supabase == "connected"' \
+                health-response.json > /dev/null 2>&1; then
+
+              echo "Supabase database health check passed."
+              exit 0
+            fi
+
+            sleep 10
+          done
+
+          echo "reason=Supabase database health check failed" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Notify Slack - deployment result
         if: always()
-        uses: slackapi/slack-github-action@v2
-        continue-on-error: true
-        with:
-          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
-          webhook-type: incoming-webhook
-          payload: |
-            {
-              "text": "${{ job.status == 'success' && ':white_check_mark: *SUCCESS*' || ':x: *FAILED*' }} — *PRODUCTION RELEASE FINISHED*\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
-            }
+        env:
+          ENVIRONMENT: ${{ steps.config.outputs.environment }}
+          WEBSITE_URL: ${{ steps.config.outputs.url }}
+          PUSH_STATUS: ${{ steps.push.outcome }}
+          VERCEL_STATUS: ${{ steps.vercel.outcome }}
+          WEBSITE_STATUS: ${{ steps.website.outcome }}
+          SUPABASE_STATUS: ${{ steps.supabase.outcome }}
+          VERCEL_REASON: ${{ steps.vercel.outputs.reason }}
+          WEBSITE_REASON: ${{ steps.website.outputs.reason }}
+          SUPABASE_REASON: ${{ steps.supabase.outputs.reason }}
+          DEPLOYMENT_URL: ${{ steps.vercel.outputs.url }}
+          COMMIT_SHA: ${{ steps.push.outputs.sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          format_status() {
+            case "$1" in
+              success)
+                echo ":white_check_mark: Passed"
+                ;;
+              failure)
+                echo ":x: Failed"
+                ;;
+              cancelled)
+                echo ":warning: Cancelled"
+                ;;
+              *)
+                echo ":white_circle: Not executed"
+                ;;
+            esac
+          }
+
+          if [ "$JOB_STATUS" = "success" ] && \
+             [ "$PUSH_STATUS" = "success" ] && \
+             [ "$VERCEL_STATUS" = "success" ] && \
+             [ "$WEBSITE_STATUS" = "success" ] && \
+             [ "$SUPABASE_STATUS" = "success" ]; then
+
+            TITLE=":large_green_circle: *$ENVIRONMENT deployment successful*"
+            OVERALL=":white_check_mark: Successful"
+            REASON="All deployment and health checks passed."
+
+          else
+
+            TITLE=":red_circle: *$ENVIRONMENT deployment failed*"
+            OVERALL=":x: Failed"
+            REASON=""
+
+            if [ "$PUSH_STATUS" = "failure" ]; then
+              REASON="GitHub merge or push failed."
+            fi
+
+            if [ "$VERCEL_STATUS" = "failure" ]; then
+              REASON="$REASON ${VERCEL_REASON:-Vercel verification failed.}"
+            fi
+
+            if [ "$WEBSITE_STATUS" = "failure" ]; then
+              REASON="$REASON ${WEBSITE_REASON:-Website health check failed.}"
+            fi
+
+            if [ "$SUPABASE_STATUS" = "failure" ]; then
+              REASON="$REASON ${SUPABASE_REASON:-Supabase health check failed.}"
+            fi
+
+            REASON="${REASON:-Workflow failed or was cancelled.}"
+          fi
+
+          MESSAGE=$(printf \
+            '%s\n\n*Deployment checks*\n• GitHub push: %s\n• Vercel deployment: %s\n• Website health: %s\n• Supabase database: %s\n\n*Overall status:* %s\n*Details:* %s\n\n*Environment:* %s\n*Triggered by:* %s\n*Commit:* `%s`\n*Website:* %s' \
+            "$TITLE" \
+            "$(format_status "$PUSH_STATUS")" \
+            "$(format_status "$VERCEL_STATUS")" \
+            "$(format_status "$WEBSITE_STATUS")" \
+            "$(format_status "$SUPABASE_STATUS")" \
+            "$OVERALL" "$REASON" "$ENVIRONMENT" \
+            "$GITHUB_ACTOR" "${COMMIT_SHA:-N/A}" "$WEBSITE_URL")
+
+          if [ -n "$DEPLOYMENT_URL" ]; then
+            MESSAGE=$(printf '%s\n<%s|View Vercel deployment>' \
+              "$MESSAGE" "$DEPLOYMENT_URL")
+          fi
+
+          MESSAGE=$(printf '%s\n<%s/%s/actions/runs/%s|View GitHub Actions run>' \
+            "$MESSAGE" "$GITHUB_SERVER_URL" \
+            "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+
+          jq -n --arg text "$MESSAGE" '{text: $text}' |
+            curl --fail-with-body --silent --show-error \
+              --max-time 20 \
+              -H "Content-Type: application/json" \
+              -d @- "$SLACK_WEBHOOK_URL"

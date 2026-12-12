@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import ServiceCard from "@/components/ServiceCard";
 import FavoriteButton from "@/components/FavoriteButton";
@@ -19,6 +19,13 @@ interface FavService {
   professionalTitle: string;
   location: string;
 }
+
+type ProfRow = {
+  id: string | null;
+  user_id: string | null;
+  title: string | null;
+  location: string | null;
+};
 
 const Favorites = () => {
   const { user } = useAuth();
@@ -40,23 +47,23 @@ const Favorites = () => {
         .in("id", ids);
 
       if (data) {
-        const profIds = [...new Set((data as any[]).map((s: any) => s.professional_id).filter(Boolean))];
-        const { data: profs } = await (supabase as any)
+        const profIds = [...new Set(data.map((s) => s.professional_id).filter(Boolean))];
+        const { data: profs } = await supabase
           .from("professional_profiles_public")
           .select("id, user_id, title, location")
           .in("id", profIds);
-        const profMap = new Map((profs as any[])?.map((p: any) => [p.id, p]) || []);
+        const profMap = new Map((profs ?? []).map((p) => [p.id, p]));
 
-        const userIds = [...new Set((profs as any[])?.map((p: any) => p.user_id).filter(Boolean) || [])];
-        const { data: profiles } = await (supabase as any)
+        const userIds = [...new Set((profs ?? []).map((p) => p.user_id).filter((x): x is string => !!x))];
+        const { data: profiles } = await supabase
           .from("profiles_public")
           .select("user_id, full_name")
           .in("user_id", userIds);
-        const profileMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
+        const profileMap = new Map((profiles ?? []).map((p) => [p.user_id, p.full_name]));
 
         setServices(
-          (data as any[]).map((s: any) => {
-            const prof = profMap.get(s.professional_id) || {} as any;
+          data.map((s) => {
+            const prof = (profMap.get(s.professional_id) ?? {}) as Partial<ProfRow>;
             return {
               id: s.id,
               name: s.name,
@@ -64,7 +71,7 @@ const Favorites = () => {
               price: Number(s.price),
               duration_minutes: s.duration_minutes,
               category: s.category,
-              professionalName: profileMap.get(prof.user_id) || "Professional",
+              professionalName: profileMap.get(prof.user_id ?? "") || "Professional",
               professionalTitle: prof.title || "",
               location: prof.location || "",
             };

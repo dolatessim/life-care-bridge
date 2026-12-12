@@ -9,6 +9,19 @@ import { CalendarIcon, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
+type WorkingHoursRow = {
+  day_of_week: number | null;
+  start_time: string | null;
+  end_time: string | null;
+  is_enabled: boolean | null;
+};
+
+interface RescheduleBooking {
+  id: string;
+  professional_id?: string | null;
+  services?: { name?: string | null; duration_minutes?: number | null; professional_id?: string | null } | null;
+}
+
 const ALL_TIME_SLOTS = [
   "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
   "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
@@ -19,7 +32,7 @@ const ALL_TIME_SLOTS = [
 interface RescheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  booking: any;
+  booking: RescheduleBooking;
   onRescheduled: () => void;
 }
 
@@ -30,7 +43,7 @@ const RescheduleDialog = ({ open, onOpenChange, booking, onRescheduled }: Resche
   const [saving, setSaving] = useState(false);
   const [bookedSlots, setBookedSlots] = useState<{ start: Date; end: Date }[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<{ start: Date; end: Date }[]>([]);
-  const [workingHours, setWorkingHours] = useState<any[]>([]);
+  const [workingHours, setWorkingHours] = useState<WorkingHoursRow[]>([]);
 
   useEffect(() => {
     if (!open || !booking) return;
@@ -47,27 +60,27 @@ const RescheduleDialog = ({ open, onOpenChange, booking, onRescheduled }: Resche
       ]);
 
       if (bookings) {
-        setBookedSlots(bookings.map((b: any) => {
+        setBookedSlots(bookings.map((b) => {
           const start = new Date(b.scheduled_at);
           const dur = b.services?.duration_minutes || 60;
           return { start, end: new Date(start.getTime() + dur * 60000) };
         }));
       }
-      if (blocks) setBlockedSlots(blocks.map((bt: any) => ({ start: new Date(bt.start_time), end: new Date(bt.end_time) })));
+      if (blocks) setBlockedSlots(blocks.map((bt) => ({ start: new Date(bt.start_time), end: new Date(bt.end_time) })));
       if (hours) setWorkingHours(hours);
     };
     fetchAvailability();
   }, [open, booking]);
 
   const getWorkingHoursForDay = (date: Date) => {
-    const wh = workingHours.find((h: any) => h.day_of_week === date.getDay());
+    const wh = workingHours.find((h) => h.day_of_week === date.getDay());
     if (!wh || !wh.is_enabled) return null;
     return { start: wh.start_time.slice(0, 5), end: wh.end_time.slice(0, 5) };
   };
 
   const isWorkingDay = (date: Date) => {
     if (workingHours.length === 0) return true;
-    const wh = workingHours.find((h: any) => h.day_of_week === date.getDay());
+    const wh = workingHours.find((h) => h.day_of_week === date.getDay());
     return wh ? wh.is_enabled : false;
   };
 
