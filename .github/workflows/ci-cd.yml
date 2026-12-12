@@ -88,6 +88,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
     steps:
@@ -128,6 +129,25 @@ jobs:
               --max-time 20 \
               -H "Content-Type: application/json" \
               -d @- "$SLACK_WEBHOOK_URL"
+
+      - name: Validate Vercel configuration
+        id: credentials
+        run: |
+          for SECRET in \
+            VERCEL_TOKEN \
+            VERCEL_PROJECT_ID \
+            VERCEL_ORG_ID \
+            VERCEL_AUTOMATION_BYPASS_SECRET; do
+
+            if [ -z "${!SECRET}" ]; then
+              echo "reason=Missing GitHub Actions secret: $SECRET" >> "$GITHUB_OUTPUT"
+              echo "::error::Missing GitHub Actions secret: $SECRET"
+              exit 1
+            fi
+
+          done
+
+          echo "Vercel configuration is present."
 
       - uses: actions/checkout@v6
         with:
@@ -219,14 +239,17 @@ jobs:
         env:
           WEBSITE_URL: ${{ steps.config.outputs.url }}
         run: |
+          HTTP_STATUS="000"
+
           for attempt in $(seq 1 12); do
 
             HTTP_STATUS=$(curl --silent --show-error \
-              --location \
               --max-time 15 \
+              -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+              -H "Cache-Control: no-cache" \
               --output /dev/null \
               --write-out "%{http_code}" \
-              "$WEBSITE_URL" || true)
+              "$WEBSITE_URL/" || true)
 
             echo "Attempt $attempt: Website HTTP $HTTP_STATUS"
 
@@ -238,7 +261,7 @@ jobs:
             sleep 10
           done
 
-          echo "reason=Website did not return HTTP 200" >> "$GITHUB_OUTPUT"
+          echo "reason=Website returned HTTP $HTTP_STATUS instead of HTTP 200" >> "$GITHUB_OUTPUT"
           exit 1
 
       - name: Check Supabase database health
@@ -247,15 +270,42 @@ jobs:
         env:
           WEBSITE_URL: ${{ steps.config.outputs.url }}
         run: |
+          HTTP_STATUS="000"
+          HEALTH_STATUS="unknown"
+          SUPABASE_STATUS="unknown"
+
           for attempt in $(seq 1 6); do
+
+            rm -f health-response.json
 
             HTTP_STATUS=$(curl --silent --show-error \
               --max-time 15 \
+              -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+              -H "Cache-Control: no-cache" \
+              -H "Accept: application/json" \
               --output health-response.json \
               --write-out "%{http_code}" \
               "$WEBSITE_URL/api/health" || true)
 
             echo "Attempt $attempt: Health endpoint HTTP $HTTP_STATUS"
+
+            HEALTH_STATUS="unknown"
+            SUPABASE_STATUS="unknown"
+
+            if [ -f health-response.json ]; then
+
+              if jq -e 'type == "object"' \
+                health-response.json > /dev/null 2>&1; then
+
+                HEALTH_STATUS=$(jq -r '.status // "unknown"' health-response.json)
+                SUPABASE_STATUS=$(jq -r '.supabase // "unknown"' health-response.json)
+
+                echo "Application health: $HEALTH_STATUS"
+                echo "Supabase health: $SUPABASE_STATUS"
+
+              fi
+
+            fi
 
             if [ "$HTTP_STATUS" = "200" ] && \
               jq -e \
@@ -266,12 +316,38 @@ jobs:
 
               echo "Supabase database health check passed."
               exit 0
+
             fi
 
             sleep 10
           done
 
-          echo "reason=Supabase database health check failed" >> "$GITHUB_OUTPUT"
+          case "$HTTP_STATUS" in
+            301|302|307|308)
+              REASON="Health endpoint redirected (HTTP $HTTP_STATUS). Check Vercel Deployment Protection."
+              ;;
+            401|403)
+              REASON="Health endpoint access denied (HTTP $HTTP_STATUS). Check Vercel automation bypass secret."
+              ;;
+            404)
+              REASON="Health endpoint not found (HTTP 404). Check api/health.js deployment."
+              ;;
+            503)
+              REASON="Health endpoint unavailable (HTTP 503). Supabase status: $SUPABASE_STATUS."
+              ;;
+            200)
+              REASON="Health endpoint returned HTTP 200 but failed JSON health validation."
+              ;;
+            000)
+              REASON="Unable to connect to the health endpoint."
+              ;;
+            *)
+              REASON="Health endpoint failed with HTTP $HTTP_STATUS. Supabase status: $SUPABASE_STATUS."
+              ;;
+          esac
+
+          echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+          echo "::error::$REASON"
           exit 1
 
       - name: Notify Slack - deployment result
@@ -279,6 +355,8 @@ jobs:
         env:
           ENVIRONMENT: ${{ steps.config.outputs.environment }}
           WEBSITE_URL: ${{ steps.config.outputs.url }}
+          CREDENTIALS_STATUS: ${{ steps.credentials.outcome }}
+          CREDENTIALS_REASON: ${{ steps.credentials.outputs.reason }}
           PUSH_STATUS: ${{ steps.push.outcome }}
           VERCEL_STATUS: ${{ steps.vercel.outcome }}
           WEBSITE_STATUS: ${{ steps.website.outcome }}
@@ -323,8 +401,12 @@ jobs:
             OVERALL=":x: Failed"
             REASON=""
 
+            if [ "$CREDENTIALS_STATUS" = "failure" ]; then
+              REASON="${CREDENTIALS_REASON:-Vercel configuration validation failed.}"
+            fi
+
             if [ "$PUSH_STATUS" = "failure" ]; then
-              REASON="GitHub merge or push failed."
+              REASON="$REASON GitHub merge or push failed."
             fi
 
             if [ "$VERCEL_STATUS" = "failure" ]; then
@@ -340,6 +422,7 @@ jobs:
             fi
 
             REASON="${REASON:-Workflow failed or was cancelled.}"
+
           fi
 
           MESSAGE=$(printf \
