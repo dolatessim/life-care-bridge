@@ -3,7 +3,7 @@
 ## Product intent & audience
 
 - "Life Care Bridge" (repo dolatessim/life-care-bridge): healthcare/wellness booking marketplace for Portugal. Clients book and pay professionals (doctors, psychologists, nutritionists, personal trainers, occupational therapists, dermocosmetics, osteopaths) via Stripe; platform takes a 20% fee; professionals paid out via Stripe Express.
-- Bilingual-ish audience: UI supports PT / EN / FR / ES with persisted language choice. Filters by category, district, insurer, format (online/in-person). Dark/light mode toggle.
+- UI supports PT / EN / FR / ES with persisted language choice. Filters by category, district, insurer, format (online/in-person). Dark/light mode toggle.
 - Roles: visitor, client, professional, admin — role-based route guards (clients redirected from /professional and /admin to home; signed-out users sent to sign-in).
 - Feature surface: bookings with slot availability (working hours + blocked times), session packs with usage counter, online bookings with video-call links, invoices with HC-YYYY-000001 numbering, reviews (one per completed booking), favorites, in-app notifications (bell), reschedule/cancel-with-refund, analytics (net revenue after 20% fee), admin dashboard (users/roles, verification toggles, transactions with client+professional columns + CSV and PDF export, audit log with filters + CSV export, GDPR requests tab).
 
@@ -22,8 +22,9 @@
 
 ## Decisions, constraints & rationale
 
-- **Supabase hosting (latest direction): user wants the app backed by their own *external* Supabase account, not Bolt's.** Earlier assumption that it already ran on their own project was wrong/unconfirmed. Migration plan communicated: user must supply project URL, anon key, and service_role secret (secrets only, never stored in memory). App settings + full DB schema can be moved from here; Stripe secrets, payment/email services, and the reminder scheduler must be deployed by the user via Supabase CLI or dashboard. Live site breaks until services exist in the new project — do it in one go. Only data to carry over is the admin account (re-signup + admin role).
-- Admin account `admin@kuramos.pt` (name "KURAMOS Admin", admin role); only one admin. Recreated via normal sign-up after a cascade delete. Password was issued and must be changed by user — never stored here.
+- **Supabase migration to user's external project in progress.** Project URL supplied: `https://pjvtvieitemobccxqxqi.supabase.co`. Still awaiting the `anon` public key and `service_role` secret (secrets must never be stored in memory). To create the DB schema, user was offered Option A (database connection string URI, recommended) or Option B (a SQL setup file to paste into the Supabase SQL Editor); choice not yet made.
+- Migration plan: app settings + full DB schema moved from here; Stripe secrets, payment/email services, and the reminder scheduler must be deployed by the user via Supabase CLI or dashboard. Live site breaks until services exist in the new project — do it in one go. Only data to carry over is the admin account (re-signup + admin role).
+- Admin account `admin@kuramos.pt` (name "KURAMOS Admin", admin role); only one admin. Recreated via normal sign-up after a cascade delete. Password issued and must be changed by user — never stored here.
 - In-app change-password replaces email reset because admin email isn't a real inbox. "Forgot password" page is email-based; only works for real inboxes.
 - Blank-screen root cause fixed earlier: app read empty `VITE_SUPABASE_PUBLISHABLE_KEY`; correct env is `VITE_SUPABASE_ANON_KEY`. Blank screen = runtime JS crash; diagnose via deployed bundle. Custom auth storage broker + i18n layer must stay crash-free at startup.
 - Payments: Stripe via backend functions; 8 functions — checkout/payment, refunds, payment webhook, create-connect-account, check-connect-status, send-booking-email, send-booking-reminders, send-booking-status-email. Webhook endpoint must point at published site URL.
@@ -39,5 +40,5 @@
 
 - Google sign-in does not exist; requires platform auth settings connection before app-side wiring.
 - Booking confirmation emails fire at checkout start, not after payment — abandoned checkouts still email the professional; bigger rework if changed.
-- Awaiting user's external Supabase credentials (URL, anon key, service_role secret) to proceed with migration; whether they'll use CLI or dashboard for services is undecided.
+- Awaiting from user: `anon` key, `service_role` secret, and either a DB connection string (Option A) or agreement to Option B (SQL file via SQL Editor) — needed to build the schema on the external project.
 - Unconfirmed: post-audit fixes published; admin password changed; env-key fix resolved live blank screen; Stripe test vs live mode and webhook config; whether `admin@kuramos.pt` domain has mail configured; whether PDF export button published.
