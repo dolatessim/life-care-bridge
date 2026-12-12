@@ -62,7 +62,7 @@ const Auth = () => {
         }
         const result = signUpSchema.safeParse({ fullName, email, password });
         if (!result.success) {
-          const firstError = result.error.errors[0]?.message || "Invalid input";
+          const firstError = result.error.issues[0]?.message || "Invalid input";
           toast({ title: "Validation Error", description: firstError, variant: "destructive" });
           setSubmitting(false);
           return;
@@ -70,7 +70,7 @@ const Auth = () => {
       } else {
         const result = signInSchema.safeParse({ email, password });
         if (!result.success) {
-          const firstError = result.error.errors[0]?.message || "Invalid input";
+          const firstError = result.error.issues[0]?.message || "Invalid input";
           toast({ title: "Validation Error", description: firstError, variant: "destructive" });
           setSubmitting(false);
           return;
