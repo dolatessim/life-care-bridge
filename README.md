@@ -1,73 +1,80 @@
-# Welcome to your Lovable project
+# KURAMOS — Life Care Bridge
 
-## Project info
+A healthcare and wellness booking marketplace for Portugal. Clients find verified
+professionals, book appointments (online or in person), and pay securely by card or
+Multibanco through Stripe. Professionals manage their availability, receive payouts
+via Stripe Express, and keep 80% of each booking — the platform fee is 20%.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+**Live site**: https://dolatessim-life-care-m082.bolt.host/
 
-## How can I edit this code?
+## Features
 
-There are several ways of editing your application.
+- **Browse and book** — filter services by category, district, insurer and format
+  (online / in person); pick a slot from each professional's published working hours.
+- **Payments** — Stripe Checkout with card and Multibanco; session packs with a usage
+  counter; automatic refunds on cancellation; invoices with `HC-YYYY-000001` numbering.
+- **Accounts and roles** — visitor, client, professional and admin roles with
+  route-level and database-level access control. Professionals complete Stripe
+  Express onboarding before they can accept bookings.
+- **Reviews** — one review per completed booking, tied to the appointment server-side.
+- **Dashboard** — clients manage bookings and session packs; professionals manage
+  services, working hours, blocked times and see net-revenue analytics; admins manage
+  users, verifications, transactions (CSV and PDF export), the audit log and GDPR
+  requests.
+- **Notifications** — in-app notification bell plus booking confirmation and reminder
+  emails (24-hour and 1-hour before).
+- **Multilingual** — interface in Portuguese, English, French and Spanish.
+- **Dark mode** — light/dark toggle, persisted per visitor.
 
-**Use Lovable**
+## Technology
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- React 18 + TypeScript + Vite
+- Tailwind CSS + shadcn/ui components
+- Supabase (PostgreSQL database, authentication, row-level security, Edge Functions)
+- Stripe (checkout, Connect Express payouts, refunds, webhooks)
+- i18next for translations; jsPDF for admin report export
 
-Changes made via Lovable will be committed automatically to this repo.
+## Project structure
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```
+src/                    Application code
+  pages/                One file per screen
+  components/           Shared UI (booking, reviews, navigation, dashboards)
+  contexts/             Authentication state
+  integrations/supabase/  Database client and generated types
+  i18n/                 Translation files (pt, en, fr, es)
+supabase/
+  functions/            Edge Functions (checkout, refunds, emails, webhooks)
+  migrations/           Database schema history
 ```
 
-**Edit a file directly in GitHub**
+## Getting started
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Requirements: Node.js 18+ and npm.
 
-**Use GitHub Codespaces**
+```sh
+npm install
+npm run dev      # start a local development server
+npm run build    # production build to dist/
+npm run test     # run the test suite
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+The project connects to a Supabase backend. Local configuration lives in `.env`
+(`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` — both publishable values).
 
-## What technologies are used for this project?
+Database changes are applied as versioned SQL migrations under `supabase/migrations/`.
+Edge Functions live under `supabase/functions/` and are deployed through the Bolt
+Supabase integration.
 
-This project is built with:
+## Security notes
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- All tables have row-level security; identity columns on reviews and booking money
+  fields are server-owned and cannot be set by the browser.
+- Payments, refunds and payout account creation happen only in server-side Edge
+  Functions; client-side code never handles Stripe secrets.
+- Email and booking reminders are sent by a scheduled server job.
 
-## How can I deploy this project?
+## Admin access
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+The platform administrator signs in at `/admin`. The admin account can also verify
+professional licences and manage user roles from the dashboard.
