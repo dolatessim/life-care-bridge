@@ -1,9 +1,10 @@
+
 name: CI/CD
 
 on:
   push:
     branches: [dev]
-  workflow_dispatch:   # your manual buttons
+  workflow_dispatch:
     inputs:
       step:
         description: What to do
@@ -42,12 +43,12 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint --if-present
-        continue-on-error: true   # reports problems without blocking
+        continue-on-error: true
       - run: npm test --if-present
       - run: npm run build
 
   collect:
-    needs: check   # runs only if every check passed
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -71,6 +72,17 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Notify Slack - Staging started
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            {
+              "text": ":rocket: *STAGING DEPLOYMENT STARTED*\nRepository: life-care-bridge\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
+            }
+
       - uses: actions/checkout@v6
         with:
           ref: staging
@@ -84,12 +96,35 @@ jobs:
           git merge --no-ff origin/checked -m "Update staging from checked"
           git push origin staging
 
+      - name: Notify Slack - Staging finished
+        if: always()
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            {
+              "text": "*STAGING DEPLOYMENT FINISHED*\nStatus: ${{ job.status }}\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
+            }
+
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.step == 'release-to-main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Notify Slack - Production release started
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            {
+              "text": ":rocket: *PRODUCTION RELEASE STARTED*\nRepository: life-care-bridge\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
+            }
+
       - uses: actions/checkout@v6
         with:
           ref: main
@@ -102,3 +137,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git merge --no-ff origin/staging -m "Release staging to main"
           git push origin main
+
+      - name: Notify Slack - Production release finished
+        if: always()
+        uses: slackapi/slack-github-action@v2
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            {
+              "text": "*PRODUCTION RELEASE FINISHED*\nStatus: ${{ job.status }}\nTriggered by: ${{ github.actor }}\nRun: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View GitHub Actions>"
+            }
