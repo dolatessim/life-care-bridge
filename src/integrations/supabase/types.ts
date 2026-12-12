@@ -1191,6 +1191,14 @@ export type Database = {
       }
     }
     Functions: {
+      admin_set_license_verified: {
+        Args: { prof_id: string; verified: boolean }
+        Returns: undefined
+      }
+      admin_set_professional_verified: {
+        Args: { prof_id: string; verified: boolean }
+        Returns: undefined
+      }
       enforce_audit_log_retention: {
         Args: Record<PropertyKey, never>
         Returns: Json

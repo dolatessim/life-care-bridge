@@ -1,7 +1,7 @@
-import BookingExtras from "@/components/BookingExtras";
-import { useEffect, useState, useMemo } from "react";
+import BookingExtras, { type BookingExtrasBooking } from "@/components/BookingExtras";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,43 +26,71 @@ const statusColors: Record<string, string> = {
 
 const ITEMS_PER_PAGE = 10;
 
+type BookingWithService = {
+  id: string;
+  status: string;
+  scheduled_at: string | null;
+  total_amount: number;
+  professional_id: string;
+  services: {
+    name: string | null;
+    duration_minutes: number | null;
+    category: string | null;
+    professional_id: string | null;
+  } | null;
+};
+
+type ClientBooking = BookingWithService & BookingExtrasBooking & {
+  professional_name: string;
+  professional_title: string;
+  professional_location: string | null;
+  has_review: boolean;
+};
+
+type ProfRow = {
+  id: string | null;
+  user_id: string | null;
+  title: string | null;
+  location: string | null;
+};
+
 const ClientDashboard = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<ClientBooking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [rescheduleBooking, setRescheduleBooking] = useState<any>(null);
+  const [rescheduleBooking, setRescheduleBooking] = useState<ClientBooking | null>(null);
   const [pastPage, setPastPage] = useState(0);
 
   const tStatus = (s: string) => t(`status.${s}`, { defaultValue: s });
 
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     if (!user) return;
     setLoading(true);
 
     const [{ data }, { data: existingReviews }] = await Promise.all([
       supabase.from("bookings").select("*, services(name, duration_minutes, category, professional_id)")
         .eq("client_id", user.id).order("scheduled_at", { ascending: true }),
-      (supabase as any).from("reviews").select("booking_id").eq("client_id", user.id),
+      supabase.from("reviews").select("booking_id").eq("client_id", user.id),
     ]);
 
-    const reviewedBookingIds = new Set((existingReviews as any[])?.map((r: any) => r.booking_id) || []);
+    const reviewedBookingIds = new Set(existingReviews?.map((r) => r.booking_id) || []);
 
     if (data && data.length > 0) {
-      const profIds = [...new Set(data.map((b: any) => b.services?.professional_id).filter(Boolean))];
-      const { data: profs } = await (supabase as any).from("professional_profiles_public")
+      const profIds = [...new Set(data.map((b) => b.services?.professional_id).filter((x): x is string => !!x))];
+      const { data: profs } = await supabase.from("professional_profiles_public")
         .select("id, user_id, title, location").in("id", profIds);
-      const profMap = new Map((profs as any[])?.map((p: any) => [p.id, p]) || []);
+      const profMap = new Map((profs ?? []).map((p) => [p.id, p]));
 
-      const userIds = [...new Set((profs as any[])?.map((p: any) => p.user_id).filter(Boolean) || [])];
-      const { data: profiles } = await (supabase as any).from("profiles_public")
+      const userIds = [...new Set((profs ?? []).map((p) => p.user_id).filter((x): x is string => !!x))];
+      const { data: profiles } = await supabase.from("profiles_public")
         .select("user_id, full_name").in("user_id", userIds);
-      const nameMap = new Map((profiles as any[])?.map((p: any) => [p.user_id, p.full_name]) || []);
+      const nameMap = new Map((profiles ?? []).map((p) => [p.user_id, p.full_name]));
 
-      setBookings(data.map((b: any) => {
-        const prof = profMap.get(b.services?.professional_id) || {};
-        return { ...b, professional_name: nameMap.get(prof.user_id) || t("common.professional"),
+      setBookings(data.map((b) => {
+        const prof = (profMap.get(b.services?.professional_id ?? null) ?? {}) as Partial<ProfRow>;
+        return { ...b, professional_name: (prof.user_id && nameMap.get(prof.user_id)) || t("common.professional"),
           professional_title: prof.title || "", professional_location: prof.location || "",
           has_review: reviewedBookingIds.has(b.id) };
       }));
@@ -70,22 +98,29 @@ const ClientDashboard = () => {
       setBookings([]);
     }
     setLoading(false);
-  };
+  }, [user, t]);
 
-  useEffect(() => { fetchBookings(); }, [user]);
+  useEffect(() => {
+    if (user) fetchBookings();
+  }, [user, fetchBookings]);
 
-  const now = new Date();
-  const upcoming = useMemo(() => bookings.filter(b => {
-    if (b.status === "cancelled" || b.status === "completed") return false;
-    if (!b.scheduled_at) return true;
-    return isAfter(new Date(b.scheduled_at), now);
-  }), [bookings]);
+  const upcoming = useMemo(() => {
+    const now = new Date();
+    return bookings.filter(b => {
+      if (b.status === "cancelled" || b.status === "completed") return false;
+      if (!b.scheduled_at) return true;
+      return isAfter(new Date(b.scheduled_at), now);
+    });
+  }, [bookings]);
 
-  const past = useMemo(() => bookings.filter(b => {
-    if (b.status === "cancelled" || b.status === "completed") return true;
-    if (!b.scheduled_at) return false;
-    return isBefore(new Date(b.scheduled_at), now);
-  }), [bookings]);
+  const past = useMemo(() => {
+    const now = new Date();
+    return bookings.filter(b => {
+      if (b.status === "cancelled" || b.status === "completed") return true;
+      if (!b.scheduled_at) return false;
+      return isBefore(new Date(b.scheduled_at), now);
+    });
+  }, [bookings]);
 
   const pagedPast = past.slice(pastPage * ITEMS_PER_PAGE, (pastPage + 1) * ITEMS_PER_PAGE);
   const totalPastPages = Math.ceil(past.length / ITEMS_PER_PAGE);
@@ -111,7 +146,7 @@ const ClientDashboard = () => {
     else { toast({ title: t("booking.cancelled") }); fetchBookings(); }
   };
 
-  const BookingCard = ({ b, showCancel = false, showReview = false }: { b: any; showCancel?: boolean; showReview?: boolean }) => (
+  const BookingCard = ({ b, showCancel = false, showReview = false }: { b: ClientBooking; showCancel?: boolean; showReview?: boolean }) => (
     <Card key={b.id} className="transition-shadow hover:shadow-card">
       <CardContent className="p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

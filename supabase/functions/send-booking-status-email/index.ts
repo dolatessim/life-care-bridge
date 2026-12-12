@@ -91,9 +91,10 @@ serve(async (req) => {
     }
 
     const clientName = esc(clientProfile?.full_name || "there");
-    const rawServiceName = (booking as any).services?.name || "your service";
+    const bookingService = booking.services;
+    const rawServiceName = bookingService?.name || "your service";
     const serviceName = esc(rawServiceName);
-    const duration = esc((booking as any).services?.duration_minutes || 60);
+    const duration = esc(bookingService?.duration_minutes || 60);
     const amount = esc(Number(booking.total_amount ?? 0).toFixed(2));
     const scheduledAt = esc(
       booking.scheduled_at
