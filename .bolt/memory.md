@@ -34,6 +34,7 @@
 - Deploy detects changes by file timestamps — touch files to force deploy; per-session deploy limits possible.
 - Audit (earlier session) — ported missing DB feature layer (NIF, invoices/sequence, insurers, online services, session packs, GDPR requests, licence verification trigger); rescheduling paid bookings; pack-session-as-used permission; reminder scheduler (every 15 min, 24h/1h reminders); checkout timezone (Lisbon) validation; admin revenue counts paid-only; admin GDPR Requests tab (Complete/Reject); currency symbols; audit log cap 200→1000.
 - Transactions PDF export: jsPDF + table plugin, client-side only; landscape "KURAMOS — Transactions Report" with totals, date, count, page numbers; same data as CSV export.
+- **`profiles` RLS (verified live):** `anon` may SELECT via explicit policy ("Anon can view profiles via public view") plus equivalent policies for authenticated and admins. Read grants are column-scoped: anon/authenticated see only `id`, `user_id`, `full_name`, `avatar_url`, `created_at`, `updated_at`. Private fields (`phone`, `nif`, `gdpr_consent_at`, `marketing_consent`) are excluded from anon/authenticated grants. Writes: anon none; authenticated users can update only their own row (`auth.uid() = user_id`) and only `full_name`, `phone`, `nif`, `marketing_consent`, `avatar_url` — never role or verification state. Server-side code bypasses RLS for sensitive reads (invoices, dashboards). Design intent: public name/avatar for listings, private contact/consent data.
 
 ## Open questions & assumptions
 
